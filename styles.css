@@ -226,11 +226,14 @@ body.dark-theme #appShell [class*="bg-[#F4F5F7]"] {
   color: #F8FAFC !important;
 }
 
-/* Keep splash screen pure white */
-body.dark-theme #appShell #santaSplashScreen,
+/* Заставка одинакова в обеих темах: фирменный голубой фон, белая плашка с логотипом */
+body.dark-theme #appShell #santaSplashScreen {
+  background-color: #009FE3 !important;
+  color: #FFFFFF !important;
+}
 body.dark-theme #appShell #santaSplashScreen .bg-white {
   background-color: #FFFFFF !important;
-  color: #009FE3 !important;
+  color: #213567 !important;
 }
 
 /* Modal Dialogs in Dark Mode */

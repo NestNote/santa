@@ -78,7 +78,7 @@
     <!-- ===================================================================== -->
     <div id="santaSplashScreen" class="absolute inset-0 z-[60] bg-[#009FE3] text-white flex flex-col items-center justify-between p-8 transition-opacity duration-300 opacity-100">
       <div class="w-full flex items-center justify-center pt-4 opacity-90 text-xs font-bold tracking-[0.2em] uppercase">
-        Холдинг Санта
+        &nbsp;
       </div>
 
       <div class="my-auto flex flex-col items-center text-center">
@@ -94,17 +94,17 @@
               <path fill="#213567" d="M19.8362 27.1541C13.4618 25.7961 10.0463 25.6564 10.0463 23.8438C10.0463 22.2362 13.1465 21.7607 16.1731 21.7607C18.9432 21.7607 22.5887 22.4115 24.1889 24.5302L29.3962 21.3061C27.908 19.6598 25.185 16.8458 15.619 16.8458C8.16021 16.8458 3.31242 19.6925 3.31242 24.0577C3.31242 28.9697 8.29577 30.2089 13.5061 31.3262C20.1103 32.7495 22.2704 32.8327 22.2704 34.7227C22.2704 35.2902 21.9639 35.7716 21.2242 36.1401C20.3077 36.6096 18.8047 36.877 16.7153 36.877C16.5473 36.877 16.0994 36.8622 16.0287 36.8622C10.4765 36.8622 7.29969 35.0317 5.49613 32.7109L0 35.9826C1.47349 38.238 6.01775 42 16.0198 42C22.5356 42 29.1811 39.9051 29.1811 34.2115C29.1811 30.1881 25.5416 28.3724 19.8362 27.1541Z"></path>
             </svg>
           </div>
-          <div class="text-[10px] font-black uppercase tracking-[0.28em] text-[#213567]/60 mt-1.5">Х О Л Д И Н Г</div>
+          <div class="text-[10px] font-black uppercase tracking-[0.28em] text-[#213567]/60 mt-1.5">Холдинг</div>
         </div>
 
         <h1 id="splashAppTitle" class="text-3xl font-black tracking-tight">Скажи Санте</h1>
         <p class="text-sm text-white/85 font-medium mt-1.5 max-w-[260px]">
-          Мониторинг качества и стандартов торговой сети
+          Заметили проблему в магазине — сообщите и получите баллы
         </p>
 
         <!-- Fast Smooth Loading Progress Bar -->
-        <div class="w-48 h-1.5 bg-white/25 rounded-full overflow-hidden mt-7">
-          <div id="splashProgressBar" class="h-full bg-white rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
+        <div class="w-48 h-1.5 rounded-full overflow-hidden mt-7" style="background-color:rgba(255,255,255,0.25)">
+          <div id="splashProgressBar" class="h-full rounded-full transition-all duration-1000 ease-out" style="background-color:#ffffff; width: 0%"></div>
         </div>
       </div>
 
@@ -1500,7 +1500,7 @@
               id="loginIdentifierInput"
               oninput="clearOnbPasswordError()"
               value=""
-              placeholder="Телефон (+375...) или Почта (email)"
+              placeholder="Телефон или почта"
               class="w-full pl-9 pr-3.5 py-2.5 rounded-2xl bg-[#F4F5F7] text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009FE3] transition"
             />
           </div>
@@ -1514,7 +1514,7 @@
               oninput="clearOnbPasswordError()"
               onkeydown="if(event.key==='Enter'){event.preventDefault(); submitAuthLogin();}"
               value=""
-              placeholder="Введите ваш пароль от аккаунта"
+              placeholder="Пароль"
               class="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-[#F4F5F7] text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009FE3] transition"
             />
             <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute right-3 text-slate-400 hover:text-slate-600" title="Показать/скрыть пароль">
@@ -1563,8 +1563,8 @@
             <button type="button" onclick="switchAuthModalTab('register')" class="font-bold text-[#009FE3] hover:underline">
               Нет аккаунта? Регистрация →
             </button>
-            <button type="button" id="onbResetPasswordBtn" onclick="confirmQuickZeroReset(true)" class="font-semibold text-slate-400 hover:text-rose-500 transition">
-              Сбросить в 0
+            <button type="button" id="onbResetPasswordBtn" onclick="if (confirm('Пароль хранится только на этом телефоне, поэтому восстановить его нельзя.\n\nМожно удалить профиль на этом телефоне и зарегистрироваться заново. Баллы и история обнулятся.\n\nУдалить и начать заново?')) confirmQuickZeroReset(true)" class="font-semibold text-slate-400 hover:text-rose-500 transition">
+              Забыли пароль?
             </button>
           </div>
         </div>
@@ -1575,6 +1575,7 @@
         <div id="authPane-register" class="hidden space-y-3 animate-slideDown">
           <!-- 1. Имя, Телефон, Почта и Пароль -->
           <div class="space-y-2">
+            <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">О вас</label>
             <div class="relative flex items-center">
               <i class="fa-solid fa-user absolute left-3.5 text-slate-400 text-xs pointer-events-none"></i>
               <input
@@ -1582,7 +1583,7 @@
                 id="onbNameInput"
                 oninput="validateOnboardingButton()"
                 value=""
-                placeholder="Ваше имя и фамилия (например: Алексей)"
+                placeholder="Имя и фамилия, например: Алексей Петров"
                 class="w-full pl-9 pr-3.5 py-2.5 rounded-2xl bg-[#F4F5F7] text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009FE3] transition"
               />
             </div>
@@ -1595,7 +1596,7 @@
                   id="onbPhoneInput"
                   oninput="validateOnboardingButton()"
                   value=""
-                  placeholder="+375 (29) 000-00-00"
+                  placeholder="Телефон +375… (необязательно)"
                   class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#F4F5F7] text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009FE3] transition"
                 />
               </div>
@@ -1607,7 +1608,7 @@
                   id="onbEmailInput"
                   oninput="validateOnboardingButton()"
                   value=""
-                  placeholder="Почта (email@santa.by)"
+                  placeholder="Почта (необязательно)"
                   class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#F4F5F7] text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009FE3] transition"
                 />
               </div>
@@ -1623,7 +1624,7 @@
                   oninput="clearOnbPasswordError(); validateOnboardingButton()"
                   onkeydown="if(event.key==='Enter'){event.preventDefault(); saveOnboardingProfile();}"
                   value=""
-                  placeholder="Придумайте пароль для входа"
+                  placeholder="Придумайте пароль"
                   class="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-[#F4F5F7] text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009FE3] transition"
                 />
                 <button type="button" onclick="toggleOnbPasswordVisibility()" class="absolute right-3 text-slate-400 hover:text-slate-600" title="Показать/скрыть пароль">
@@ -1652,7 +1653,7 @@
 
           <!-- 2. Бренд (в фирменных цветах) -->
           <div>
-            <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Направление:</label>
+            <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Где вы работаете</label>
             <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5" id="onbCompanyChips">
               <button type="button" onclick="selectOnboardingDivision('Санта Ритейл')" data-div="Санта Ритейл" style="background-color: #009FE3; color: #ffffff;" class="onb-div-chip py-2 px-1.5 rounded-xl font-extrabold text-[10px] text-center truncate transition shadow-sm">
                 Санта Ритейл
@@ -1674,6 +1675,7 @@
 
           <!-- 3. Магазин (компактно + GPS) -->
           <div class="relative">
+            <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Ваш магазин <span class="normal-case tracking-normal font-semibold">— можно указать позже</span></label>
             <div class="relative flex items-center">
               <i class="fa-solid fa-location-dot absolute left-3.5 text-slate-400 text-xs pointer-events-none"></i>
               <input
@@ -1683,7 +1685,7 @@
                 autocomplete="off"
                 oninput="handleStoreAutocomplete('onb', this.value)"
                 onfocus="handleStoreAutocomplete('onb', this.value)"
-                placeholder="Любимый магазин или город / деревня РБ..."
+                placeholder="Город и улица, например: Брест Гоголя"
                 class="w-full pl-9 pr-16 py-2.5 rounded-2xl bg-[#F4F5F7] text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009FE3] transition"
               />
               <button type="button" id="onbClearStoreBtn" onclick="clearStoreInput('onb')" class="hidden absolute right-14 text-slate-400 hover:text-slate-600 px-1">
@@ -1704,13 +1706,14 @@
           </div>
 
           <!-- 4. Роль (компактный переключатель) -->
-          <div class="grid grid-cols-2 gap-2">
+          <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Режим <span class="normal-case tracking-normal font-semibold">— можно сменить в Настройках</span></label>
+          <div class="grid grid-cols-2 gap-2 -mt-1.5">
             <button type="button" onclick="selectOnboardingRole('Наблюдатель')" id="roleCardExplorer" class="p-2.5 rounded-2xl border-2 border-[#009FE3] bg-sky-50/50 text-left transition">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-extrabold text-slate-900">👁️ Наблюдатель</span>
                 <i class="fa-solid fa-circle-check text-[#009FE3] text-xs" id="roleExplorerCheck"></i>
               </div>
-              <p class="text-[10px] text-slate-400 mt-0.5">Сигналы и миссии. Красный лист — просмотр</p>
+              <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Сигналы и миссии. Красный лист — просмотр</p>
             </button>
 
             <button type="button" onclick="selectOnboardingRole('Спецагент Санты')" id="roleCardAgent" class="p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50/70 text-left transition">
@@ -1718,7 +1721,7 @@
                 <span class="text-xs font-extrabold text-slate-900">🕵️‍♂️ Спецагент Санты</span>
                 <i class="fa-regular fa-circle text-slate-400 text-xs" id="roleAgentCheck"></i>
               </div>
-              <p class="text-[10px] text-slate-400 mt-0.5">+ добавление в Красный лист</p>
+              <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Всё то же + добавление в Красный лист</p>
             </button>
           </div>
 
@@ -1727,12 +1730,11 @@
             <input
               type="checkbox"
               id="consentPersonalData"
-              checked
               onchange="validateOnboardingButton()"
               class="mt-0.5 w-4 h-4 rounded accent-[#009FE3] shrink-0 cursor-pointer"
             />
-            <span class="text-[10px] text-slate-600 leading-snug font-medium">
-              Я подтверждаю свое <strong>согласие на обработку и использование персональных данных</strong> (ФИО, телефон, e-mail, геопозиция отчетов) в рамках корпоративной программы контроля качества Холдинга «Санта» (в соответствии с Законом РБ № 99-З).
+            <span class="text-[11px] text-slate-600 leading-snug font-medium">
+              <strong>Согласен(на) на обработку моих данных</strong>: имя, телефон, почта и место отправки сигналов. Только для программы контроля качества холдинга «Санта», по Закону РБ № 99-З «О защите персональных данных».
             </span>
           </label>
 

@@ -613,7 +613,7 @@ window.openPhotoInspectionModal = function (idx) {
 
   const pseudoHash = 'SHA-256: ' + (item.url ? item.url.slice(-16).replace(/[^a-zA-Z0-9]/g, '') : 'a1b2c3d4e5f6');
   if (hashText) hashText.textContent = pseudoHash;
-  const store = (window.state && (window.state.currentStoreName || window.state.favoriteStore)) || 'Санта, г. Брест';
+  const store = (window.state && (window.state.currentStoreName || window.state.favoriteStore)) || 'Магазин не указан';
   if (gpsText) gpsText.textContent = store;
 
   modal.classList.remove('hidden');

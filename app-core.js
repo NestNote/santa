@@ -542,7 +542,7 @@ window.confirmQuickZeroReset = function (openProfileAfter) {
   const prevPass = window.state.userPassword || '';
   const prevDiv = window.state.userDivision || 'Санта Ритейл';
   const prevRole = window.state.userRole || 'Наблюдатель';
-  const prevStore = window.state.favoriteStore || window.state.currentStoreName || 'Санта • Минск, пр. Победителей, 65';
+  const prevStore = window.state.favoriteStore || window.state.currentStoreName || '';
   const prevSettings = window.state.settings ? { ...window.state.settings } : undefined;
 
   try {
@@ -3070,7 +3070,7 @@ window.switchAuthModalTab = function (tabMode) {
     }
     if (paneReg) paneReg.classList.add('hidden');
     if (titleEl) titleEl.textContent = 'Вход в аккаунт';
-    if (subEl) subEl.textContent = 'Введите ваш пароль или используйте Face ID';
+    if (subEl) subEl.textContent = 'Введите пароль, который вы придумали при регистрации';
   } else {
     if (btnReg) btnReg.className = 'py-2 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 transition bg-white text-[#009FE3] shadow-sm';
     if (btnLogin) btnLogin.className = 'py-2 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 transition text-slate-500 hover:text-slate-800';
@@ -3080,7 +3080,7 @@ window.switchAuthModalTab = function (tabMode) {
     }
     if (paneLogin) paneLogin.classList.add('hidden');
     if (titleEl) titleEl.textContent = window.isEditingProfileMode ? 'Профиль и смена пароля' : 'Регистрация сотрудника';
-    if (subEl) subEl.textContent = 'Заполните анкету и установите пароль';
+    if (subEl) subEl.textContent = window.isEditingProfileMode ? 'Измените данные и нажмите «Сохранить»' : 'Займёт минуту. Обязательно только придумать пароль';
   }
 };
 
@@ -3216,18 +3216,18 @@ window.submitAuthLogin = function () {
   clearOnbPasswordError();
 
   if (!window.state.onboarded || !window.state.userPassword) {
-    showOnbPasswordError('Аккаунт еще не создан! Перейдите на плашку «Регистрация» и установите пароль.');
+    showOnbPasswordError('На этом телефоне ещё нет аккаунта. Откройте вкладку «Регистрация».');
     return;
   }
 
   const enteredPass = (document.getElementById('loginPasswordInput')?.value || '').trim();
   if (!enteredPass) {
-    showOnbPasswordError('Введите пароль для входа в приложение!');
+    showOnbPasswordError('Введите пароль.');
     return;
   }
 
   if (enteredPass !== window.state.userPassword) {
-    showOnbPasswordError('Неверный пароль! Вход в приложение заблокирован.');
+    showOnbPasswordError('Пароль не подходит. Проверьте раскладку и Caps Lock.');
     return;
   }
 
@@ -3245,14 +3245,14 @@ window.triggerFaceIdAuth = async function (mode) {
   if (mode === 'login') {
     window.activeAuthTab = 'login';
     if (!window.state.onboarded || !window.state.userPassword) {
-      showOnbPasswordError('Сначала пройдите «Регистрацию», чтобы привязать Face ID к вашему профилю!');
+      showOnbPasswordError('Сначала зарегистрируйтесь — потом можно будет входить по Face ID.');
       return;
     }
   } else {
     window.activeAuthTab = 'register';
     const consentEl = document.getElementById('consentPersonalData');
     if (consentEl && !consentEl.checked) {
-      showToast('Подтвердите согласие', 'Пожалуйста, отметьте галочку согласия на обработку персональных данных.', 'error');
+      showToast('Нужна галочка согласия', 'Отметьте согласие на обработку данных — оно над кнопкой регистрации.', 'error');
       return;
     }
   }
@@ -3363,9 +3363,11 @@ window.validateOnboardingButton = function () {
   if (!isConsented) {
     btn.disabled = true;
     btn.className = 'w-full py-3 rounded-2xl bg-slate-300 text-slate-500 font-extrabold text-xs uppercase tracking-wider cursor-not-allowed transition';
+    btn.textContent = 'Поставьте галочку согласия выше';
   } else {
     btn.disabled = false;
     btn.className = 'w-full py-3 rounded-2xl bg-[#009FE3] hover:bg-[#0088c6] text-white font-extrabold text-xs uppercase tracking-wider shadow-md transition active:scale-95 cursor-pointer';
+    btn.textContent = window.isEditingProfileMode ? 'Сохранить изменения' : 'Зарегистрироваться и войти';
   }
 };
 
@@ -3373,7 +3375,7 @@ window.saveOnboardingProfile = function (viaFaceId) {
   window.activeAuthTab = 'register';
   const consentEl = document.getElementById('consentPersonalData');
   if (consentEl && !consentEl.checked) {
-    showToast('Требуется согласие', 'Отметьте согласие на использование персональных данных.', 'error');
+    showToast('Нужна галочка согласия', 'Отметьте согласие на обработку данных — оно над кнопкой регистрации.', 'error');
     return;
   }
 
@@ -3382,12 +3384,12 @@ window.saveOnboardingProfile = function (viaFaceId) {
   const emailVal = (document.getElementById('onbEmailInput')?.value || '').trim();
   const passVal = (document.getElementById('onbPasswordInput')?.value || '').trim();
   const divVal = window.state.userDivision || 'Санта Ритейл';
-  const storeVal = (document.getElementById('onbFavStoreInput').value || '').trim() || window.state.currentStoreName || 'Санта • Минск, пр. Победителей, 65';
+  const storeVal = (document.getElementById('onbFavStoreInput').value || '').trim() || window.state.currentStoreName || '';
   const roleVal = window.state.userRole || 'Наблюдатель';
 
   if (!viaFaceId) {
     if (!passVal) {
-      showOnbPasswordError('Установите пароль, чтобы защитить вход в приложение!');
+      showOnbPasswordError('Придумайте пароль — без него в профиль сможет войти любой, кто возьмёт телефон.');
       return;
     }
     window.state.userPassword = passVal;
