@@ -9,7 +9,7 @@
       icon: 'fa-plus', color: 'bg-[#009FE3] text-white',
       title: 'Сообщить о проблеме',
       text: 'Выберите раздел (магазин, молочка, ресторан…), найдите проблему в списке, сделайте фото и отправьте.',
-      action: () => window.openBrandClaimsPage((window.state && window.state.activeBrand) || 'santa')
+      action: () => window.openDivisionPicker()
     },
     {
       icon: 'fa-camera', color: 'bg-amber-50 text-amber-500',
@@ -105,8 +105,38 @@
     try { localStorage.setItem(HIDE_KEY, '1'); } catch (e) {}
   };
 
+  // "Сообщить о проблеме": ask where the problem is before opening a checklist.
+  // The list is copied from the home screen's division buttons, so both stay in sync.
+  window.openDivisionPicker = function () {
+    const list = document.getElementById('divisionPickerList');
+    const source = document.getElementById('brandTabsGrid');
+    if (!list || !source) {
+      window.openBrandClaimsPage((window.state && window.state.activeBrand) || 'santa');
+      return;
+    }
+    list.innerHTML = '';
+    source.querySelectorAll('button[id^="brandBtn-"]').forEach(btn => {
+      const key = btn.id.replace('brandBtn-', '');
+      const clone = btn.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.removeAttribute('onclick');
+      clone.classList.remove('brand-tab-btn');
+      clone.addEventListener('click', () => {
+        window.closeDivisionPicker();
+        window.openBrandClaimsPage(key);
+      });
+      list.appendChild(clone);
+    });
+    document.getElementById('divisionPickerModal').classList.remove('hidden');
+  };
+
+  window.closeDivisionPicker = function () {
+    const modal = document.getElementById('divisionPickerModal');
+    if (modal) modal.classList.add('hidden');
+  };
+
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') window.closeHelpGuide();
+    if (e.key === 'Escape') { window.closeHelpGuide(); window.closeDivisionPicker(); }
   });
 
   window.addEventListener('DOMContentLoaded', () => {

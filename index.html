@@ -313,11 +313,11 @@
 
             <!-- Main actions: big tiles with a plain-language explanation under each -->
             <div class="pt-3.5 border-t border-slate-100/80 mt-3.5 space-y-2 text-left">
-              <button onclick="openBrandClaimsPage(window.state.activeBrand || 'santa')" class="w-full text-left flex items-center gap-3 p-3 rounded-[20px] bg-[#009FE3] text-white shadow-[0_6px_16px_rgba(0,159,227,0.30)] active:scale-[0.99] transition">
+              <button onclick="openDivisionPicker()" class="w-full text-left flex items-center gap-3 p-3 rounded-[20px] bg-[#009FE3] text-white shadow-[0_6px_16px_rgba(0,159,227,0.30)] active:scale-[0.99] transition">
                 <span class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-plus"></i></span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-[15px] font-black leading-tight">Сообщить о проблеме</span>
-                  <span class="block text-[12px] text-white/85 font-medium leading-snug mt-0.5">Выберите, что не так, и сделайте фото</span>
+                  <span class="block text-[12px] text-white/85 font-medium leading-snug mt-0.5">Выберите раздел и проблему, сделайте фото</span>
                 </span>
                 <i class="fa-solid fa-chevron-right text-white/70 text-xs shrink-0"></i>
               </button>
@@ -2339,6 +2339,33 @@
     </div>
 
     <!-- TOAST FEEDBACK NOTIFICATION -->
+    <!-- DIVISION PICKER: first step of "Сообщить о проблеме" — where is the problem? -->
+    <div id="divisionPickerModal" class="hidden absolute inset-0 z-[55] bg-slate-950/70 backdrop-blur-sm flex flex-col justify-end" onclick="if (event.target === this) closeDivisionPicker()">
+      <div class="bg-[#F4F5F7] rounded-t-[32px] max-h-[92%] flex flex-col overflow-hidden shadow-2xl animate-slideDown" role="dialog" aria-modal="true" aria-labelledby="divisionPickerTitle">
+        <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-3 bg-white border-b border-slate-100">
+          <div class="min-w-0">
+            <div class="text-[12px] font-bold text-[#009FE3] uppercase tracking-wider">Шаг 1 из 2</div>
+            <h3 id="divisionPickerTitle" class="text-[17px] font-black text-slate-900 leading-tight">Где проблема?</h3>
+            <p class="text-[13px] text-slate-500 font-medium">Выберите раздел — дальше покажем список проблем</p>
+          </div>
+          <button onclick="closeDivisionPicker()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Закрыть">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="overflow-y-auto p-4 space-y-2.5">
+          <div id="divisionPickerList" class="space-y-2.5"><!-- filled from #brandTabsGrid by app-help.js --></div>
+          <button onclick="closeDivisionPicker(); openExpressReportModal()" class="w-full text-left flex items-center gap-3 p-3.5 rounded-[24px] bg-white border border-dashed border-slate-300 hover:bg-slate-50 active:scale-[0.99] transition">
+            <span class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-camera"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-[14px] font-black text-slate-900 leading-tight">Не знаю, какой раздел</span>
+              <span class="block text-[12.5px] text-slate-500 font-medium leading-snug mt-0.5">Просто сделайте фото — система разберётся сама</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-slate-300 text-xs shrink-0"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- HELP GUIDE: plain-language map of every section, each with a button that opens it -->
     <div id="helpGuideModal" class="hidden absolute inset-0 z-[55] bg-slate-950/70 backdrop-blur-sm flex flex-col justify-end" onclick="if (event.target === this) closeHelpGuide()">
       <div class="bg-white rounded-t-[32px] max-h-[92%] flex flex-col overflow-hidden shadow-2xl animate-slideDown" role="dialog" aria-modal="true" aria-labelledby="helpGuideTitle">
