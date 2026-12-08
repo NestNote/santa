@@ -1388,7 +1388,7 @@ window.startLiveBarcodeScanner = async function () {
   }
 
   if (typeof Html5Qrcode === 'undefined') {
-    if (statusEl) statusEl.textContent = 'Используйте кнопку «Скан штрихкода по фото» или введите номер ниже';
+    if (statusEl) statusEl.textContent = 'Камера недоступна. Нажмите «Сфотографировать» или введите цифры ниже';
     return;
   }
 
@@ -1397,8 +1397,8 @@ window.startLiveBarcodeScanner = async function () {
     html5QrScanner = new Html5Qrcode('scannerReaderViewport');
     window.isScannerRunning = true;
     if (toggleBtn) {
-      toggleBtn.innerHTML = '<i class="fa-solid fa-stop mr-1.5"></i>Остановить камеру';
-      toggleBtn.className = 'px-3 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold text-[11px] shadow transition';
+      toggleBtn.innerHTML = '<i class="fa-solid fa-stop"></i>Остановить';
+      toggleBtn.className = 'py-3 rounded-2xl bg-rose-600 text-white font-extrabold text-[13px] shadow flex items-center justify-center gap-1.5 transition';
     }
 
     await html5QrScanner.start(
@@ -1416,15 +1416,15 @@ window.startLiveBarcodeScanner = async function () {
       },
       () => {}
     );
-    if (statusEl) statusEl.textContent = 'Наведите камеру на любой штрихкод (EAN-13 / QR / DataMatrix)';
+    if (statusEl) statusEl.textContent = 'Наведите камеру на штрихкод';
   } catch (err) {
     window.isScannerRunning = false;
     if (toggleBtn) {
-      toggleBtn.innerHTML = '<i class="fa-solid fa-camera mr-1.5"></i>Включить камеру';
-      toggleBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-[11px] shadow transition';
+      toggleBtn.innerHTML = '<i class="fa-solid fa-camera"></i>Включить камеру';
+      toggleBtn.className = 'py-3 rounded-2xl bg-[#009FE3] text-white font-extrabold text-[13px] shadow flex items-center justify-center gap-1.5 transition';
     }
     if (statusEl) {
-      statusEl.textContent = 'Нажмите «Скан по фото» или введите код вручную';
+      statusEl.textContent = 'Камера недоступна. Нажмите «Сфотографировать» или введите цифры ниже';
     }
   }
 };
@@ -1439,8 +1439,8 @@ window.stopLiveBarcodeScanner = async function () {
   }
   window.isScannerRunning = false;
   if (toggleBtn) {
-    toggleBtn.innerHTML = '<i class="fa-solid fa-camera mr-1.5"></i>Включить камеру';
-    toggleBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-[11px] shadow transition';
+    toggleBtn.innerHTML = '<i class="fa-solid fa-camera"></i>Включить камеру';
+    toggleBtn.className = 'py-3 rounded-2xl bg-[#009FE3] text-white font-extrabold text-[13px] shadow flex items-center justify-center gap-1.5 transition';
   }
 };
 

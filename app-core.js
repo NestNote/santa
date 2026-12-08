@@ -1027,12 +1027,12 @@ function updateAllUI() {
   const banBarText = document.getElementById('banResetBarText');
 
   if (roleSanctionHdr) {
-    roleSanctionHdr.textContent = isExplorer ? 'Статус Наблюдателя' : 'Статус Спецагента Санты';
+    roleSanctionHdr.textContent = 'Ограничения';
   }
   if (rehabLabel) {
     rehabLabel.textContent = strikes > 0
-      ? `Реабилитация: ${legitStreak % 2}/2 честных (-1 страйк)`
-      : `Серия честных: ${legitStreak} подр.`;
+      ? `Честных подряд: ${legitStreak % 2} из 2 — после второго один штраф снимется`
+      : `Честных сигналов подряд: ${legitStreak}`;
   }
   if (trustBarFill) {
     trustBarFill.style.width = `${trustPct}%`;
@@ -1046,80 +1046,80 @@ function updateAllUI() {
   if (strikes >= 5 || window.state.accountQuarantined) {
     // 5/5 страйков -> 0% доверия -> Полный карантин для обеих ролей
     if (trustBadge) {
-      trustBadge.textContent = 'Доверие: 0% (Карантин)';
+      trustBadge.textContent = 'Доверие 0%';
       trustBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-600 text-white shrink-0';
     }
-    if (trustTierEl) trustTierEl.textContent = '⛔ Карантин анти-фрода • Приём новых отчётов заморожен';
+    if (trustTierEl) trustTierEl.textContent = '⛔ Приём сигналов заморожен из-за 5 ложных';
     if (tariffEl) {
-      tariffEl.textContent = 'Заморожен (0 б.)';
+      tariffEl.textContent = '0 (заморожено)';
       tariffEl.className = 'font-extrabold text-rose-600 mt-0.5';
     }
     if (missionAccess) {
-      missionAccess.textContent = 'Карантин (блок)';
+      missionAccess.textContent = 'Сигналы заморожены';
       missionAccess.className = 'font-extrabold text-rose-600 mt-0.5';
     }
   } else if (strikes >= 3) {
     // 3/5 или 4/5 страйков -> 40% или 20% доверия -> Штрафной режим!
     if (trustBadge) {
-      trustBadge.textContent = `Доверие: ${trustPct}% (Штраф)`;
+      trustBadge.textContent = `Доверие ${trustPct}%`;
       trustBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 shrink-0';
     }
     if (trustTierEl) {
       trustTierEl.textContent = isExplorer
-        ? '🔴 Штрафной тариф Наблюдателя • Сигналы +2 б. урезаны до +1 б.'
-        : '🔴 Штрафной режим Агента • Миссии закрыты и тариф урезан до +1 б.';
+        ? '🔴 Сейчас за любой сигнал максимум +1 балл'
+        : '🔴 Миссии закрыты, за сигнал максимум +1 балл';
     }
     if (tariffEl) {
-      tariffEl.textContent = 'Штраф: макс +1 б.';
+      tariffEl.textContent = 'максимум +1';
       tariffEl.className = 'font-extrabold text-rose-600 mt-0.5';
     }
     if (missionAccess) {
-      missionAccess.textContent = isExplorer ? 'Урезан тариф -50%' : 'Миссии закрыты';
+      missionAccess.textContent = isExplorer ? 'Баллы урезаны' : 'Миссии закрыты';
       missionAccess.className = 'font-extrabold text-rose-600 mt-0.5';
     }
   } else if (strikes === 2) {
     // 2/5 страйков -> 60% доверия -> Жёлтый контроль (-1 балл)
     if (trustBadge) {
-      trustBadge.textContent = 'Доверие: 60% (Контроль)';
+      trustBadge.textContent = 'Доверие 60%';
       trustBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 shrink-0';
     }
-    if (trustTierEl) trustTierEl.textContent = '🟠 Повышенный контроль ИИ • Списан штраф -1 балл';
+    if (trustTierEl) trustTierEl.textContent = '🟠 Был снят 1 балл за ложный сигнал';
     if (tariffEl) {
-      tariffEl.textContent = '100% (+1..+2 б.)';
+      tariffEl.textContent = '+1 или +2';
       tariffEl.className = 'font-extrabold text-amber-600 mt-0.5';
     }
     if (missionAccess) {
-      missionAccess.textContent = isExplorer ? 'На контроле (-1 б.)' : 'Активен (контроль)';
+      missionAccess.textContent = 'Нет';
       missionAccess.className = 'font-extrabold text-amber-600 mt-0.5';
     }
   } else if (strikes === 1) {
     // 1/5 страйков -> 80% доверия -> Первое предупреждение (0 б.)
     if (trustBadge) {
-      trustBadge.textContent = 'Доверие: 80%';
+      trustBadge.textContent = 'Доверие 80%';
       trustBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-800 shrink-0';
     }
-    if (trustTierEl) trustTierEl.textContent = '🟡 1-е предупреждение анти-фрода • Следующий фейк: -1 балл';
+    if (trustTierEl) trustTierEl.textContent = '🟡 Предупреждение: следующий ложный сигнал — минус 1 балл';
     if (tariffEl) {
-      tariffEl.textContent = `100% (сдано: ${window.state.dailyStoreReports})`;
+      tariffEl.textContent = '+1 или +2';
       tariffEl.className = 'font-extrabold text-emerald-600 mt-0.5';
     }
     if (missionAccess) {
-      missionAccess.textContent = 'Предупреждение';
+      missionAccess.textContent = 'Нет';
       missionAccess.className = 'font-extrabold text-amber-600 mt-0.5';
     }
   } else {
     // 0/5 страйков -> 100% доверия -> Эталонная репутация
     if (trustBadge) {
-      trustBadge.textContent = 'Доверие: 100%';
+      trustBadge.textContent = 'Доверие 100%';
       trustBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 shrink-0';
     }
-    if (trustTierEl) trustTierEl.textContent = '🟢 Эталонная репутация • Полный тариф баллов (+1..+2 б.)';
+    if (trustTierEl) trustTierEl.textContent = '🟢 Всё отлично: баллы начисляются полностью';
     if (tariffEl) {
-      tariffEl.textContent = `100% (сдано: ${window.state.dailyStoreReports})`;
+      tariffEl.textContent = '+1 или +2';
       tariffEl.className = 'font-extrabold text-emerald-600 mt-0.5';
     }
     if (missionAccess) {
-      missionAccess.textContent = 'Без ограничений';
+      missionAccess.textContent = 'Нет';
       missionAccess.className = 'font-extrabold text-emerald-600 mt-0.5';
     }
   }
@@ -1129,13 +1129,13 @@ function updateAllUI() {
       banBar.classList.remove('hidden');
       if (banBarText) {
         if (strikes >= 5) {
-          banBarText.textContent = `⛔ Карантин (5/5 фейков): приём отчётов заморожен, счёт ${ptsVal} б.`;
+          banBarText.textContent = `⛔ 5 ложных сигналов: приём заморожен. Баллов: ${ptsVal}`;
         } else if (strikes >= 3) {
           banBarText.textContent = isExplorer
-            ? `Штрафной режим (${strikes}/5 фейков): сигналы урезаны до +1 б., счёт ${ptsVal} б.`
-            : `Штрафной режим (${strikes}/5 фейков): миссии закрыты, счёт ${ptsVal} б.`;
+            ? `Ложных сигналов: ${strikes} из 5. За сигнал максимум +1 балл. Баллов: ${ptsVal}`
+            : `Ложных сигналов: ${strikes} из 5. Миссии закрыты. Баллов: ${ptsVal}`;
         } else {
-          banBarText.textContent = `Анти-фрод: ${strikes}/5 страйков (Доверие ${trustPct}%) • Баланс: ${ptsVal} б.`;
+          banBarText.textContent = `Ложных сигналов: ${strikes} из 5. Баллов: ${ptsVal}`;
         }
       }
     } else {
@@ -2419,17 +2419,17 @@ function renderStopListTab() {
     container.innerHTML = `
       <div class="bg-white rounded-3xl border-2 border-dashed border-slate-200 p-6 text-center space-y-3">
         <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-xl">
-          <i class="fa-solid fa-shield-check"></i>
+          <i class="fa-solid fa-circle-check"></i>
         </div>
         <div>
-          <h3 class="text-sm font-black text-slate-900">Красный лист пуст (0 активных партий)</h3>
-          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-            Сейчас нет ни одной предзаполненной стоп-партии. Вы можете внести реальную партию в Красный лист вручную или через Сканер штрихкодов!
+          <h3 class="text-[15px] font-extrabold text-slate-900">Пока пусто</h3>
+          <p class="text-[13px] text-slate-500 mt-1 leading-snug">
+            Сейчас нет партий с браком или на отзыве. Когда они появятся, вы увидите их здесь.
           </p>
         </div>
-        <button onclick="openAddStopListModal()" class="w-full py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wide shadow-md flex items-center justify-center gap-2 transition">
-          <i class="fa-solid fa-plus-circle"></i>
-          <span>➕ Внести партию в Красный лист</span>
+        <button onclick="switchMainTab('scanner')" class="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-[13px] flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-barcode"></i>
+          <span>Проверить товар сканером</span>
         </button>
       </div>
     `;
@@ -2528,7 +2528,7 @@ function renderLeaderboardTab(allPlayers) {
   if (!allPlayers || allPlayers.length === 0) {
     lbContainer.innerHTML = `
       <div class="p-6 text-center text-xs text-slate-400">
-        Рейтинг чист (0 участников). Пройдите вход и отправьте первый отчет!
+        Пока никого нет. Отправьте первый сигнал — и вы в таблице.
       </div>
     `;
     return;
@@ -2578,7 +2578,7 @@ function renderLeaderboardTab(allPlayers) {
             <div class="text-[10px] text-slate-500 truncate flex items-center gap-1.5 mt-0.5">
               ${rolePill}
               ${window.renderBrandColoredBadges(p.division)}
-              <span>• Страйки: ${pStrikes}/5 (${pTrust}%)</span>
+              <span>• Доверие ${pTrust}%</span>
             </div>
           </div>
         </div>
@@ -2600,7 +2600,7 @@ function renderHistoryList() {
   if (countBadge) countBadge.textContent = `${list.length} отчетов`;
 
   if (list.length === 0) {
-    histContainer.innerHTML = `<div class="p-5 text-center text-xs text-slate-400">История проверок пуста (0 отчетов). Все начинается с нуля — отправьте первую проверку!</div>`;
+    histContainer.innerHTML = `<div class="p-5 text-center text-xs text-slate-400">Здесь появятся ваши отправленные сигналы.</div>`;
     return;
   }
 

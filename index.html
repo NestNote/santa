@@ -662,69 +662,45 @@
       <!-- =================================================================== -->
       <!-- TAB 3: 📷 РЕАЛЬНЫЙ КАМЕРНЫЙ СКАНЕР ШТРИХКОДОВ И ПАРТИЙ              -->
       <!-- =================================================================== -->
-      <section id="tab-scanner" class="hidden p-3.5 space-y-3.5">
-        <button onclick="switchMainTab('home')" class="w-full py-2.5 px-3.5 rounded-2xl bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)] flex items-center justify-between text-xs font-extrabold text-[#009FE3] hover:opacity-90 transition active:scale-[0.99]">
-          <span class="flex items-center gap-2"><i class="fa-solid fa-arrow-left"></i><span>Вернуться на главный экран</span></span>
-          <span class="text-[10px] font-semibold text-slate-400">Главная • Подразделения</span>
+      <section id="tab-scanner" class="hidden p-4 space-y-3">
+        <button onclick="switchMainTab('home')" class="flex items-center gap-1.5 text-[13px] font-bold text-[#009FE3] py-0.5">
+          <i class="fa-solid fa-arrow-left text-xs"></i><span>Главная</span>
         </button>
 
-        <div class="bg-slate-900 text-white p-3.5 rounded-2xl border border-slate-800">
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">Реальный камерный сканер</span>
-              <h2 class="text-sm font-black mt-1">Сканер штрихкодов (EAN-13 / QR / DataMatrix)</h2>
-            </div>
-            <span class="text-xs font-black px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950">+5 баллов</span>
-          </div>
-          <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">
-            Включите камеру и наведите на любой реальный штрихкод товара (или сфотографируйте его). Вы сразу сможете проверить партию или внести ее в Красный лист!
-          </p>
+        <div>
+          <h2 class="text-[18px] font-extrabold text-slate-900 leading-tight">Проверить товар</h2>
+          <p class="text-[13px] text-slate-500 mt-1 leading-snug">Наведите камеру на штрихкод. Покажем, нет ли этой партии в Красном листе.</p>
         </div>
 
-        <!-- REAL LIVE CAMERA BARCODE VIEWPORT -->
-        <div class="relative rounded-3xl overflow-hidden bg-slate-950 border-2 border-slate-800 shadow-xl min-h-[250px] flex flex-col justify-between p-3">
-          <div class="absolute inset-0 opacity-30 camera-grid pointer-events-none"></div>
-
-          <!-- Top HUD + Camera Toggle -->
-          <div class="relative z-20 flex items-center justify-between gap-2 bg-black/65 px-3 py-1.5 rounded-xl backdrop-blur-sm border border-white/10">
-            <span class="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-              <span>EAN-13 / QR СКАНЕР</span>
-            </span>
-            <div class="flex items-center gap-1.5">
-              <button onclick="startLiveBarcodeScanner()" id="toggleScannerCamBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] shadow transition">
-                <i class="fa-solid fa-camera mr-1"></i>Включить камеру
-              </button>
-              <button onclick="document.getElementById('scannerPhotoInput').click()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] transition" title="Сфотографировать штрихкод системной камерой">
-                <i class="fa-solid fa-bolt"></i> Фото
-              </button>
-            </div>
-          </div>
-
-          <!-- Live HTML5-QRCode Reader Container -->
-          <div id="scannerReaderViewport" class="relative z-10 my-2 mx-auto w-full max-w-[320px] min-h-[160px] rounded-2xl overflow-hidden flex flex-col items-center justify-center bg-black/40 border border-white/20">
-            <i class="fa-solid fa-barcode text-4xl text-white/60 mb-1.5"></i>
-            <span class="text-[11px] font-bold text-white/90 text-center px-4" id="scannerStatusText">
-              Нажмите «Включить камеру» выше, чтобы сканировать реальный штрихкод товара
+        <!-- Camera viewport (html5-qrcode renders into #scannerReaderViewport) -->
+        <div class="relative rounded-3xl overflow-hidden bg-slate-950 p-3 space-y-3">
+          <div id="scannerReaderViewport" class="relative mx-auto w-full min-h-[190px] rounded-2xl overflow-hidden flex flex-col items-center justify-center bg-black/40">
+            <i class="fa-solid fa-barcode text-5xl text-white/50 mb-2"></i>
+            <span class="text-[13px] font-semibold text-white/85 text-center px-6 leading-snug" id="scannerStatusText">
+              Нажмите «Включить камеру» и наведите её на штрихкод
             </span>
           </div>
-
-          <!-- Bottom Camera Watermark -->
-          <div class="relative z-20 text-[10px] font-mono text-slate-300 bg-black/60 px-2.5 py-1 rounded-lg flex items-center justify-between border border-white/10">
-            <span id="scannerGpsStamp" class="truncate">GPS: Подтверждено</span>
-            <span class="shrink-0 ml-2">БАЗА РБ: ОНЛАЙН</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="startLiveBarcodeScanner()" id="toggleScannerCamBtn" class="py-3 rounded-2xl bg-[#009FE3] text-white font-extrabold text-[13px] shadow flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-camera"></i>Включить камеру
+            </button>
+            <button onclick="document.getElementById('scannerPhotoInput').click()" class="py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-extrabold text-[13px] flex items-center justify-center gap-1.5 transition" title="Сфотографировать штрихкод системной камерой">
+              <i class="fa-solid fa-image"></i>Сфотографировать
+            </button>
           </div>
+          <span id="scannerGpsStamp" class="hidden">GPS: Подтверждено</span>
         </div>
 
-        <!-- Manual Barcode / Batch Input -->
-        <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-          <label class="text-[11px] font-extrabold text-slate-700 block">Или введите штрихкод / номер партии вручную:</label>
+        <!-- Manual input -->
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm space-y-2">
+          <label for="manualBarcodeInput" class="text-[13px] font-bold text-slate-800 block">Камера не читает? Введите цифры под штрихкодом</label>
           <div class="flex items-center gap-2">
-            <input type="text" id="manualBarcodeInput" placeholder="Напр.: 4810268014929 или Партия №405" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-600" />
-            <button onclick="submitManualBarcodeInput()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shrink-0 transition">
+            <input type="text" inputmode="numeric" id="manualBarcodeInput" placeholder="Например: 4810268014929" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[14px] font-semibold text-slate-900 focus:outline-none focus:border-blue-600" />
+            <button onclick="submitManualBarcodeInput()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[13px] shrink-0 transition">
               Проверить
             </button>
           </div>
+          <p class="text-[12px] text-slate-400">Можно ввести и номер партии. За найденную партию из Красного листа — +5 баллов.</p>
         </div>
 
         <!-- Scan Result Card -->
@@ -732,256 +708,171 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 4: 🚨 КРАСНЫЙ ЛИСТ / СТОП-ЛИСТ (С НУЛЯ: 0 ПАРТИЙ ПРИ ВХОДЕ)     -->
+      <!-- TAB 4: КРАСНЫЙ ЛИСТ                                                 -->
       <!-- =================================================================== -->
-      <section id="tab-stoplist" class="hidden p-3.5 space-y-3.5">
-        <button onclick="switchMainTab('home')" class="w-full py-2.5 px-3.5 rounded-2xl bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)] flex items-center justify-between text-xs font-extrabold text-[#009FE3] hover:opacity-90 transition active:scale-[0.99]">
-          <span class="flex items-center gap-2"><i class="fa-solid fa-arrow-left"></i><span>Вернуться на главный экран</span></span>
-          <span class="text-[10px] font-semibold text-slate-400">Главная • Подразделения</span>
+      <section id="tab-stoplist" class="hidden p-4 space-y-3">
+        <button onclick="switchMainTab('home')" class="flex items-center gap-1.5 text-[13px] font-bold text-[#009FE3] py-0.5">
+          <i class="fa-solid fa-arrow-left text-xs"></i><span>Главная</span>
         </button>
 
-        <div class="bg-gradient-to-r from-rose-950 via-red-900 to-rose-950 text-white p-3.5 rounded-2xl border border-rose-700/50 shadow-md">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="px-2 py-0.5 rounded bg-rose-500/30 text-rose-200 text-[10px] font-extrabold uppercase tracking-wider border border-rose-400/30">Красный лист (Стоп-партии)</span>
-              <h2 class="text-sm font-black mt-1">Ориентировки на брак и отзыв партий</h2>
-            </div>
-            <button onclick="openAddStopListModal()" class="shrink-0 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-plus"></i>
-              <span>Внести партию</span>
-            </button>
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-[18px] font-extrabold text-slate-900 leading-tight">Красный лист</h2>
+            <p class="text-[13px] text-slate-500 mt-1 leading-snug">Партии с браком или на отзыве. Увидели такой товар на полке — сообщите, это +5 баллов.</p>
           </div>
-          <p class="text-[11px] text-rose-100 mt-1.5 leading-relaxed">
-            Изначально список чист (0 записей). Сотрудник или директор может внести проблемную партию сюда вручную или из Сканера — и все участники увидят ориентировку (+5 баллов за перехват)!
-          </p>
+          <button onclick="openAddStopListModal()" style="background-color:#e11d48;" class="shrink-0 px-3 py-2 rounded-xl text-white font-extrabold text-[12px] shadow-sm flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus"></i><span>Добавить</span>
+          </button>
         </div>
 
         <div id="stopListContainer" class="space-y-3"></div>
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 5: 🏆 ГОНКА ЗА iPHONE (РЕЙТИНГ С НУЛЯ, АНТИ-ФРОД И ИСТОРИЯ)      -->
+      <!-- TAB 5: РЕЙТИНГ                                                      -->
       <!-- =================================================================== -->
-      <section id="tab-leaderboard" class="hidden px-4 py-3 space-y-3.5">
-        <button onclick="switchMainTab('home')" class="w-full py-2.5 px-3.5 rounded-2xl bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)] flex items-center justify-between text-xs font-extrabold text-[#009FE3] hover:opacity-90 transition active:scale-[0.99]">
-          <span class="flex items-center gap-2"><i class="fa-solid fa-arrow-left"></i><span>Вернуться на главный экран</span></span>
-          <span class="text-[10px] font-semibold text-slate-400">Главная • Подразделения</span>
+      <section id="tab-leaderboard" class="hidden p-4 space-y-3">
+        <button onclick="switchMainTab('home')" class="flex items-center gap-1.5 text-[13px] font-bold text-[#009FE3] py-0.5">
+          <i class="fa-solid fa-arrow-left text-xs"></i><span>Главная</span>
         </button>
 
-        <!-- Hero Prize Card (Revolut Style + Real Flagship iPhone Photo) -->
-        <div class="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0F172A] text-white p-4 shadow-[0_10px_30px_rgba(15,23,42,0.12)]">
-          <div class="flex items-center justify-between gap-3.5">
+        <!-- Prize + your place -->
+        <div class="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0F172A] text-white p-4 shadow-[0_10px_30px_rgba(15,23,42,0.12)]">
+          <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
-                <i class="fa-solid fa-crown text-amber-400"></i>
-                <span>Главный приз месяца</span>
+              <div class="inline-flex items-center gap-1.5 text-amber-300 text-[12px] font-bold">
+                <i class="fa-solid fa-crown text-amber-400"></i><span>Приз месяца</span>
               </div>
-              <h2 class="text-lg font-extrabold tracking-tight mt-1.5">Новый Apple iPhone</h2>
-              <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                Вручается <strong>1-му месту</strong> по итогам месяца. Все начинают ровно с <strong>0 баллов</strong>.
-              </p>
+              <h2 class="text-[18px] font-extrabold tracking-tight mt-1">iPhone за 1-е место</h2>
+              <p class="text-[12px] text-slate-300 mt-0.5 leading-snug">Каждый месяц все начинают с 0 баллов.</p>
             </div>
-            <!-- Real Flagship iPhone Photo -->
-            <div class="relative w-20 h-20 rounded-2xl overflow-hidden bg-slate-800 border border-white/15 shrink-0 shadow-xl">
+            <div class="relative w-16 h-16 rounded-2xl overflow-hidden bg-slate-800 border border-white/15 shrink-0">
               <img
                 src="https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=480&q=85"
                 onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22><rect width=%22120%22 height=%22120%22 rx=%2224%22 fill=%22%231e293b%22/><rect x=%2234%22 y=%2214%22 width=%2252%22 height=%2292%22 rx=%2212%22 fill=%22%23334155%22 stroke=%22%2394a3b8%22 stroke-width=%223%22/><rect x=%2250%22 y=%2220%22 width=%2220%22 height=%225%22 rx=%222.5%22 fill=%22%230f172a%22/></svg>';"
                 alt="Apple iPhone"
                 class="w-full h-full object-cover"
               />
-              <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[8px] font-black text-amber-300 uppercase">ТОП-1</span>
             </div>
           </div>
 
           <div class="mt-3.5 pt-3 border-t border-white/10 grid grid-cols-3 gap-2 text-center">
             <div class="bg-white/[0.06] rounded-2xl p-2">
-              <div class="text-[10px] text-slate-400 font-medium">До финала</div>
-              <div class="text-xs font-extrabold text-amber-300 mt-0.5" id="seasonCountdown">02д : 08ч : 41м</div>
+              <div class="text-[11px] text-slate-400">Ваше место</div>
+              <div class="text-[14px] font-extrabold text-white mt-0.5" id="lbUserRankCard">#1 из 1</div>
             </div>
             <div class="bg-white/[0.06] rounded-2xl p-2">
-              <div class="text-[10px] text-slate-400 font-medium">Ваше место</div>
-              <div class="text-xs font-extrabold text-white mt-0.5" id="lbUserRankCard">#1 из 1</div>
+              <div class="text-[11px] text-slate-400">Ваши баллы</div>
+              <div class="text-[14px] font-extrabold text-emerald-400 mt-0.5"><span id="lbUserScoreCard">0</span> б.</div>
             </div>
             <div class="bg-white/[0.06] rounded-2xl p-2">
-              <div class="text-[10px] text-slate-400 font-medium">Ваши баллы</div>
-              <div class="text-xs font-extrabold text-emerald-400 mt-0.5"><span id="lbUserScoreCard">0</span> б.</div>
+              <div class="text-[11px] text-slate-400">До конца</div>
+              <div class="text-[12px] font-extrabold text-amber-300 mt-0.5" id="seasonCountdown">02д : 08ч : 41м</div>
             </div>
           </div>
         </div>
 
-        <!-- Anti-Fraud & Trust Score System Card (5 Strikes, Researcher & Agent Sanctions, Rehabilitation) -->
-        <div class="bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-1.5">
-                <i class="fa-solid fa-shield-halved text-[#009FE3] text-xs"></i>
-                <span class="text-xs font-extrabold text-slate-900">Система доверия (Trust Score)</span>
-              </div>
-              <p id="trustTierTitleText" class="text-[10px] text-slate-400 font-semibold mt-0.5">🟢 Эталонная репутация • Полный тариф баллов</p>
-            </div>
-            <span id="trustScoreBadge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 shrink-0">Доверие 100%</span>
-          </div>
-
-          <!-- Прогресс-бар уровня доверия -->
-          <div class="space-y-1">
-            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden p-0.5">
-              <div id="trustScoreBarFill" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 100%;"></div>
-            </div>
-            <div class="flex items-center justify-between text-[9px] font-bold text-slate-400 px-0.5">
-              <span>0% Карантин</span>
-              <span>40% Урезка -50%</span>
-              <span>60% Штраф -1 б.</span>
-              <span id="rehabStreakLabel" class="text-emerald-600">Реабилитация: 0/2 честных</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 text-center text-xs">
-            <div class="p-2.5 rounded-2xl bg-[#F4F5F7]">
-              <div class="text-[10px] text-slate-400 font-medium">Ложные отчёты</div>
-              <div class="font-extrabold text-slate-800 mt-0.5" id="strikesCounterText">0 / 5</div>
-            </div>
-            <div class="p-2.5 rounded-2xl bg-[#F4F5F7]">
-              <div class="text-[10px] text-slate-400 font-medium">Тариф сигналов</div>
-              <div class="font-extrabold text-emerald-600 mt-0.5" id="dailyLimitText">100% (+1..+2 б.)</div>
-            </div>
-            <div class="p-2.5 rounded-2xl bg-[#F4F5F7]">
-              <div class="text-[10px] text-slate-400 font-medium" id="roleSanctionHeaderLabel">Санкции роли</div>
-              <div class="font-extrabold text-emerald-600 mt-0.5" id="missionAccessText">Без ограничений</div>
-            </div>
-          </div>
-
-          <!-- Памятка ступеней наказаний для Наблюдателя и Спецагента Санты -->
-          <div id="trustRulesHintBox" class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-[10px] text-slate-600 leading-relaxed">
-            <div class="font-extrabold text-slate-800 mb-0.5 flex items-center justify-between">
-              <span>⚖️ Шкала анти-фрода (до 5 страйков, баллы уходят в минус):</span>
-            </div>
-            <div>• <b>1/5:</b> Предупреждение (0 б.) • <b>2/5:</b> Штраф <b>-1 б.</b> (в минус)</div>
-            <div>• <b>3–4/5:</b> Штраф <b>-2 б.</b> + <b>Наблюдателю</b> урезается тариф (макс. +1 б. вместо +2 б.), <b>Спецагенту Санты</b> блокируются миссии</div>
-            <div>• <b>5/5:</b> Штраф <b>-3 б.</b> + <b>Карантин аккаунта</b> (заморозка приёма отчётов)</div>
-            <div class="text-emerald-700 font-bold mt-0.5">✨ Реабилитация: каждые 2 честных отчёта подряд списывают 1 страйк (+20% доверия).</div>
-          </div>
-
-          <div id="banResetBar" class="hidden p-2.5 rounded-2xl bg-rose-50 border border-rose-200/80 flex items-center justify-between gap-2">
-            <span id="banResetBarText" class="text-[11px] font-bold text-rose-800 leading-snug">Активны штрафные санкции анти-фрода</span>
-            <button onclick="resetStrikesDemo()" class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold shadow-sm transition active:scale-95">Снять страйки</button>
-          </div>
-        </div>
-
-        <!-- Leaderboard Table (Clean, real participants only) -->
+        <!-- Leaderboard -->
         <div class="bg-white rounded-[24px] overflow-hidden shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
-          <div class="p-3.5 px-4 border-b border-slate-100 flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800">Участники рейтинга</span>
-            <button onclick="resetToCleanOnboarding()" class="px-2.5 py-1 rounded-full bg-rose-50 text-[10px] font-bold text-rose-600 hover:bg-rose-100 transition">Обнулить в 0</button>
+          <div class="p-3.5 px-4 border-b border-slate-100">
+            <span class="text-[14px] font-extrabold text-slate-800">Таблица участников</span>
           </div>
           <div id="leaderboardList" class="divide-y divide-slate-100/80"></div>
         </div>
 
-        <!-- User Report History Log (With real photos & audio) -->
+        <!-- Trust: one number, one sentence; the details fold away -->
+        <div class="bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-shield-halved text-[#009FE3]"></i>
+              <span class="text-[14px] font-extrabold text-slate-900">Доверие к вашим сигналам</span>
+            </div>
+            <span id="trustScoreBadge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 shrink-0">Доверие 100%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div id="trustScoreBarFill" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 100%;"></div>
+          </div>
+          <p id="trustTierTitleText" class="text-[12px] text-slate-500 font-semibold">🟢 Эталонная репутация • Полный тариф баллов</p>
+          <p class="text-[12px] text-slate-500 leading-snug">Ложный сигнал снижает доверие и отнимает баллы. Два честных сигнала подряд возвращают доверие.</p>
+
+          <div id="banResetBar" class="hidden p-2.5 rounded-2xl bg-rose-50 border border-rose-200/80 flex items-center justify-between gap-2">
+            <span id="banResetBarText" class="text-[12px] font-bold text-rose-800 leading-snug">Активны штрафы</span>
+            <button onclick="resetStrikesDemo()" class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold shadow-sm transition active:scale-95">Снять штрафы</button>
+          </div>
+
+          <details class="group pt-1">
+            <summary class="cursor-pointer list-none flex items-center justify-between text-[13px] font-bold text-[#009FE3]">
+              <span>Как работают штрафы</span>
+              <i class="fa-solid fa-chevron-down text-[10px] transition group-open:rotate-180"></i>
+            </summary>
+            <div class="mt-2.5 space-y-2.5">
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2.5 rounded-2xl bg-[#F4F5F7]">
+                  <div class="text-[11px] text-slate-400">Ложных</div>
+                  <div class="font-extrabold text-slate-800 mt-0.5" id="strikesCounterText">0 / 5</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-[#F4F5F7]">
+                  <div class="text-[11px] text-slate-400">Баллы за сигнал</div>
+                  <div class="font-extrabold text-emerald-600 mt-0.5 text-[12px]" id="dailyLimitText">100% (+1..+2 б.)</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-[#F4F5F7]">
+                  <div class="text-[11px] text-slate-400" id="roleSanctionHeaderLabel">Ограничения</div>
+                  <div class="font-extrabold text-emerald-600 mt-0.5 text-[12px]" id="missionAccessText">Без ограничений</div>
+                </div>
+              </div>
+              <div id="rehabStreakLabel" class="text-[12px] font-bold text-emerald-600">Серия честных: 0</div>
+              <div id="trustRulesHintBox" class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 text-[12px] text-slate-600 leading-relaxed space-y-1">
+                <div><b>1-й ложный:</b> предупреждение, баллы не снимаются.</div>
+                <div><b>2-й:</b> −1 балл.</div>
+                <div><b>3-й и 4-й:</b> −2 балла. Наблюдатель получает максимум +1 балл за сигнал, у Спецагента закрываются миссии.</div>
+                <div><b>5-й:</b> −3 балла, приём сигналов замораживается.</div>
+                <div class="text-emerald-700 font-bold">Каждые 2 честных сигнала подряд снимают один штраф.</div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- History -->
         <div class="bg-white rounded-[24px] overflow-hidden shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
           <div class="p-3.5 px-4 border-b border-slate-100 flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800">История ваших отчетов</span>
-            <span class="text-[11px] font-bold text-[#009FE3]" id="historyCountBadge">0 отчетов</span>
+            <span class="text-[14px] font-extrabold text-slate-800">Ваши сигналы</span>
+            <span class="text-[12px] font-bold text-[#009FE3]" id="historyCountBadge">0 отчетов</span>
           </div>
           <div id="historyList" class="divide-y divide-slate-100/80 max-h-96 overflow-y-auto"></div>
         </div>
 
+        <button onclick="resetToCleanOnboarding()" class="w-full py-2 text-[12px] font-bold text-slate-400 hover:text-rose-600 transition">Обнулить рейтинг (для демонстрации)</button>
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 6: ⚙️ НАСТРОЙКИ (ТЕМА, РОЛЬ, КАМЕРА, ЗВУК, ЭКСПОРТ, ПРОФИЛЬ)    -->
+      <!-- TAB 6: НАСТРОЙКИ                                                    -->
       <!-- =================================================================== -->
-      <section id="tab-settings" class="hidden px-4 py-3 space-y-3.5">
-        <button onclick="switchMainTab('home')" class="w-full py-2.5 px-3.5 rounded-2xl bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)] flex items-center justify-between text-xs font-extrabold text-[#009FE3] hover:opacity-90 transition active:scale-[0.99]">
-          <span class="flex items-center gap-2"><i class="fa-solid fa-arrow-left"></i><span>Вернуться на главный экран</span></span>
-          <span class="text-[10px] font-semibold text-slate-400">Главная • Подразделения</span>
+      <section id="tab-settings" class="hidden p-4 space-y-3">
+        <button onclick="switchMainTab('home')" class="flex items-center gap-1.5 text-[13px] font-bold text-[#009FE3] py-0.5">
+          <i class="fa-solid fa-arrow-left text-xs"></i><span>Главная</span>
         </button>
+        <h2 class="text-[18px] font-extrabold text-slate-900 leading-tight">Настройки</h2>
 
-        <!-- 1. Оформление: Светлая / Тёмная тема + Размер шрифта -->
-        <div class="bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-full bg-[#009FE3]/15 text-[#009FE3] flex items-center justify-center text-xs">
-                <i class="fa-solid fa-palette"></i>
-              </div>
-              <div>
-                <h3 class="text-xs font-extrabold text-slate-900">Тема и внешний вид</h3>
-                <p class="text-[10px] text-slate-400">Мгновенное переключение интерфейса</p>
-              </div>
-            </div>
-            <span id="settingsActiveThemeBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Светлая</span>
-          </div>
+        <!-- 1. Где и кем вы работаете -->
+        <div class="bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-3.5">
+          <h3 class="text-[14px] font-extrabold text-slate-900">Ваша работа</h3>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="setAppTheme('light')" id="themeBtnLight" class="p-3 rounded-2xl border-2 border-[#009FE3] bg-sky-50/50 text-left flex items-center justify-between transition">
-              <div class="flex items-center gap-2">
-                <i class="fa-solid fa-sun text-amber-500 text-sm"></i>
-                <div>
-                  <div class="text-xs font-extrabold text-slate-900">Светлая</div>
-                  <div class="text-[10px] text-slate-400">Классическая светлая</div>
-                </div>
-              </div>
-              <i id="themeCheckLight" class="fa-solid fa-circle-check text-[#009FE3] text-xs"></i>
-            </button>
-
-            <button type="button" onclick="setAppTheme('dark')" id="themeBtnDark" class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left flex items-center justify-between transition">
-              <div class="flex items-center gap-2">
-                <i class="fa-solid fa-moon text-indigo-400 text-sm"></i>
-                <div>
-                  <div class="text-xs font-extrabold text-slate-900">Тёмная</div>
-                  <div class="text-[10px] text-slate-400">Комфортная тёмная</div>
-                </div>
-              </div>
-              <i id="themeCheckDark" class="fa-regular fa-circle text-slate-400 text-xs"></i>
-            </button>
-          </div>
-
-          <!-- Large Font Toggle -->
-          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-800">Увеличенный шрифт</div>
-              <div class="text-[10px] text-slate-400">Крупнее текст для работы в торговом зале</div>
-            </div>
-            <button type="button" onclick="toggleSettingSwitch('largeTextMode')" id="toggleBtn-largeTextMode" class="w-12 h-7 rounded-full bg-slate-300 p-1 transition flex items-center">
-              <span class="w-5 h-5 rounded-full bg-white shadow transform transition"></span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 2. Режим участия и Подразделение (в фирменных цветах брендов) -->
-        <div class="bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-xs">
-                <i class="fa-solid fa-id-badge"></i>
-              </div>
-              <div>
-                <h3 class="text-xs font-extrabold text-slate-900">Роль и Подразделение</h3>
-                <p class="text-[10px] text-slate-400">Управление доступом к миссиям и подразделениям</p>
-              </div>
+          <div class="space-y-1.5">
+            <div class="text-[12px] font-bold text-slate-500">Магазин</div>
+            <div class="flex items-center justify-between gap-2 p-2.5 px-3 rounded-2xl bg-[#F4F5F7]">
+              <button type="button" onclick="openStoreSwitcherModal()" class="flex items-center gap-2 text-left truncate flex-1 hover:opacity-90 transition">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                <span class="truncate font-extrabold text-[13px] text-slate-800" id="currentGpsStoreText">Выбрать магазин (вся РБ)...</span>
+              </button>
+              <button type="button" onclick="openStoreSwitcherModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-[#009FE3] hover:bg-[#0088c6] text-white font-extrabold text-[12px] flex items-center gap-1 shadow-sm transition active:scale-95">
+                <i class="fa-solid fa-location-dot text-[10px]"></i><span>Сменить</span>
+              </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="setSettingsRole('Наблюдатель')"  id="settingsRoleExplorer" class="p-2.5 rounded-2xl border-2 border-[#009FE3] bg-sky-50/40 text-left transition">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-slate-900">👁️ Наблюдатель</span>
-                <i id="settingsRoleExpIcon" class="fa-solid fa-circle-check text-[#009FE3] text-xs"></i>
-              </div>
-              <p class="text-[10px] text-slate-500 mt-0.5">Сигналы и миссии. Красный лист — просмотр</p>
-            </button>
-
-            <button type="button" onclick="setSettingsRole('Спецагент Санты')"  id="settingsRoleAgent" class="p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-slate-900">🕵️‍♂️ Спецагент Санты</span>
-                <i id="settingsRoleAgentIcon" class="fa-regular fa-circle text-slate-400 text-xs"></i>
-              </div>
-              <p class="text-[10px] text-slate-500 mt-0.5">Всё то же + добавление товаров в Красный лист</p>
-            </button>
-          </div>
-
-          <div>
-            <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Ваше подразделение:</label>
-            <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5" id="settingsDivisionTabs">
+          <div class="space-y-1.5">
+            <div class="text-[12px] font-bold text-slate-500">Подразделение</div>
+            <div class="grid grid-cols-3 gap-1.5" id="settingsDivisionTabs">
               <button type="button" onclick="setSettingsDivision('Санта Ритейл')" data-set-div="Санта Ритейл" style="background-color: #009FE3;" class="settings-div-tab py-2 px-1.5 rounded-xl text-white font-extrabold text-[10px] text-center truncate transition shadow-sm">
                 Санта Ритейл
               </button>
@@ -994,162 +885,83 @@
               <button type="button" onclick="setSettingsDivision('Санта Рест')" data-set-div="Санта Рест" style="background-color: #B24A32;" class="settings-div-tab py-2 px-1.5 rounded-xl text-white font-extrabold text-[10px] text-center truncate transition shadow-sm">
                 Санта Рест
               </button>
-              <button type="button" onclick="setSettingsDivision('Санта Отели')" data-set-div="Санта Отели" style="background-color: #6A1A24;" class="settings-div-tab py-2 px-1.5 rounded-xl text-white font-extrabold text-[10px] text-center truncate transition shadow-sm col-span-2 sm:col-span-1">
+              <button type="button" onclick="setSettingsDivision('Санта Отели')" data-set-div="Санта Отели" style="background-color: #6A1A24;" class="settings-div-tab py-2 px-1.5 rounded-xl text-white font-extrabold text-[10px] text-center truncate transition shadow-sm col-span-2">
                 Санта Отели
               </button>
             </div>
           </div>
 
-          <!-- Официальная экосистема брендов (santa.by) -->
-          <div class="pt-2 border-t border-slate-100 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Подразделения холдинга (santa.by)</span>
-              <a href="https://santa.by/brendy/" target="_blank" class="text-[10px] font-bold text-[#009FE3] hover:underline flex items-center gap-1">
-                <span>santa.by</span>
-                <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
-              </a>
-            </div>
-            <div class="grid grid-cols-5 gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
-              <div class="flex flex-col items-center gap-1 text-center">
-                <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden">
-                  <img src="./assets/logos/santa_retail.png" alt="Санта" class="max-h-full max-w-full object-contain" />
+          <div class="space-y-1.5">
+            <div class="text-[12px] font-bold text-slate-500">Режим</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setSettingsRole('Наблюдатель')"  id="settingsRoleExplorer" class="p-2.5 rounded-2xl border-2 border-[#009FE3] bg-sky-50/40 text-left transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-slate-900">👁️ Наблюдатель</span>
+                  <i id="settingsRoleExpIcon" class="fa-solid fa-circle-check text-[#009FE3] text-xs"></i>
                 </div>
-                <span class="text-[9px] font-bold text-slate-600 truncate w-full">Санта</span>
-              </div>
-              <div class="flex flex-col items-center gap-1 text-center">
-                <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden">
-                  <img src="./assets/logos/bremor.png" alt="Бремор" class="max-h-full max-w-full object-contain" />
-                </div>
-                <span class="text-[9px] font-bold text-slate-600 truncate w-full">Бремор</span>
-              </div>
-              <div class="flex flex-col items-center gap-1 text-center">
-                <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden">
-                  <img src="./assets/logos/savushkin.png" alt="Савушкин" class="max-h-full max-w-full object-contain" />
-                </div>
-                <span class="text-[9px] font-bold text-slate-600 truncate w-full">Савушкин</span>
-              </div>
-              <div class="flex flex-col items-center gap-1 text-center">
-                <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden">
-                  <img src="./assets/logos/times_cafe.png" alt="Санта Рест" class="max-h-full max-w-full object-contain" />
-                </div>
-                <span class="text-[9px] font-bold text-slate-600 truncate w-full">Рест</span>
-              </div>
-              <div class="flex flex-col items-center gap-1 text-center">
-                <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden">
-                  <img src="./assets/logos/hotel_molodezhnaya.png" alt="Отели" class="max-h-full max-w-full object-contain" />
-                </div>
-                <span class="text-[9px] font-bold text-slate-600 truncate w-full">Отели</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Любимый / Активный магазин (перенесен сверху в Настройки) -->
-          <div class="pt-2.5 border-t border-slate-100 space-y-2">
-            <div class="flex items-center justify-between">
-              <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                <i class="fa-solid fa-heart text-rose-500"></i>
-                <span>Любимый магазин (для сигналов и миссий):</span>
-              </label>
-              <button type="button" onclick="openStoreSwitcherModal()" class="text-[10px] font-extrabold text-[#009FE3] hover:underline">
-                Сменить магазин
+                <p class="text-[10px] text-slate-500 mt-0.5">Сигналы и миссии. Красный лист — просмотр</p>
               </button>
-            </div>
-
-            <div class="flex items-center justify-between gap-2 p-2.5 px-3 rounded-2xl bg-[#F4F5F7] border border-slate-200/70">
-              <button type="button" onclick="openStoreSwitcherModal()" class="flex items-center gap-2 text-left truncate flex-1 hover:opacity-90 transition">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                <span class="truncate font-extrabold text-xs text-slate-800" id="currentGpsStoreText">Выбрать магазин (вся РБ)...</span>
-              </button>
-              <button type="button" onclick="openStoreSwitcherModal()" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#009FE3] hover:bg-[#0088c6] text-white font-extrabold text-[10px] flex items-center gap-1 shadow-sm transition active:scale-95">
-                <i class="fa-solid fa-location-dot text-[9px]"></i>
-                <span>Выбрать</span>
+              <button type="button" onclick="setSettingsRole('Спецагент Санты')"  id="settingsRoleAgent" class="p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-slate-900">🕵️‍♂️ Спецагент Санты</span>
+                  <i id="settingsRoleAgentIcon" class="fa-regular fa-circle text-slate-400 text-xs"></i>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-0.5">Всё то же + добавление товаров в Красный лист</p>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- 3. Название приложения и Заставка Санты -->
+        <!-- 2. Внешний вид -->
         <div class="bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-3">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-full bg-amber-500/15 text-amber-600 flex items-center justify-center text-xs">
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
-              </div>
-              <div>
-                <h3 class="text-xs font-extrabold text-slate-900">Название и Загрузочный экран</h3>
-                <p class="text-[10px] text-slate-400">Для демонстрации директору обоих вариантов</p>
-              </div>
-            </div>
+            <h3 class="text-[14px] font-extrabold text-slate-900">Внешний вид</h3>
+            <span id="settingsActiveThemeBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Светлая</span>
           </div>
-
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="setAppTitleFromSettings('Скажи Санте')" id="settingsTitleBtn1" class="py-2.5 px-3 rounded-2xl border-2 border-[#009FE3] bg-sky-50/40 font-extrabold text-xs text-slate-900 flex items-center justify-between transition">
-              <span>«Скажи Санте»</span>
-              <i id="settingsTitleIcon1" class="fa-solid fa-circle-check text-[#009FE3] text-xs"></i>
+            <button type="button" onclick="setAppTheme('light')" id="themeBtnLight" class="p-3 rounded-2xl border-2 border-[#009FE3] bg-sky-50/50 text-left flex items-center justify-between transition">
+              <span class="flex items-center gap-2 text-[13px] font-extrabold text-slate-900"><i class="fa-solid fa-sun text-amber-500"></i>Светлая</span>
+              <i id="themeCheckLight" class="fa-solid fa-circle-check text-[#009FE3] text-xs"></i>
             </button>
-            <button type="button" onclick="setAppTitleFromSettings('Санта.Радар')" id="settingsTitleBtn2" class="py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 font-extrabold text-xs text-slate-900 flex items-center justify-between transition">
-              <span>«Санта.Радар»</span>
-              <i id="settingsTitleIcon2" class="fa-regular fa-circle text-slate-400 text-xs"></i>
+            <button type="button" onclick="setAppTheme('dark')" id="themeBtnDark" class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left flex items-center justify-between transition">
+              <span class="flex items-center gap-2 text-[13px] font-extrabold text-slate-900"><i class="fa-solid fa-moon text-indigo-400"></i>Тёмная</span>
+              <i id="themeCheckDark" class="fa-regular fa-circle text-slate-400 text-xs"></i>
             </button>
           </div>
-
-          <button type="button" onclick="playSplashScreen()" class="w-full py-2.5 px-3 rounded-2xl bg-[#009FE3] hover:opacity-95 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
-            <i class="fa-solid fa-play text-[10px]"></i>
-            <span>Показать загрузочный экран Санты сейчас</span>
-          </button>
+          <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div class="text-[13px] font-bold text-slate-800">Крупный текст</div>
+            <button type="button" onclick="toggleSettingSwitch('largeTextMode')" id="toggleBtn-largeTextMode" class="w-12 h-7 rounded-full bg-slate-300 p-1 transition flex items-center" aria-label="Крупный текст">
+              <span class="w-5 h-5 rounded-full bg-white shadow transform transition"></span>
+            </button>
+          </div>
         </div>
 
-        <!-- 4. Камера, Водяной знак, Звук и Вибрация -->
+        <!-- 3. Звук и камера -->
         <div class="bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-3 divide-y divide-slate-100">
-          <div class="flex items-center gap-2 pb-1">
-            <div class="w-8 h-8 rounded-full bg-indigo-500/15 text-indigo-600 flex items-center justify-center text-xs">
-              <i class="fa-solid fa-sliders"></i>
-            </div>
-            <div>
-              <h3 class="text-xs font-extrabold text-slate-900">Камера, Звук и Отклик</h3>
-              <p class="text-[10px] text-slate-400">Все переключатели работают в реальном времени</p>
-            </div>
-          </div>
-
-          <!-- Sound Toggle -->
+          <h3 class="text-[14px] font-extrabold text-slate-900">Звук и камера</h3>
           <div class="pt-2.5 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-800">Звуковые эффекты</div>
-              <div class="text-[10px] text-slate-400">Озвучка начисления баллов и сканера</div>
-            </div>
-            <button type="button" onclick="toggleSettingSwitch('soundEnabled')" id="toggleBtn-soundEnabled" class="w-12 h-7 rounded-full bg-emerald-500 p-1 transition flex items-center justify-end">
+            <div class="text-[13px] font-bold text-slate-800">Звуки</div>
+            <button type="button" onclick="toggleSettingSwitch('soundEnabled')" id="toggleBtn-soundEnabled" class="w-12 h-7 rounded-full bg-emerald-500 p-1 transition flex items-center justify-end" aria-label="Звуки">
               <span class="w-5 h-5 rounded-full bg-white shadow transform transition"></span>
             </button>
           </div>
-
-          <!-- Vibration Toggle -->
           <div class="pt-2.5 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-800">Виброотклик (Haptic)</div>
-              <div class="text-[10px] text-slate-400">Тактильный отклик смартфона при действиях</div>
-            </div>
-            <button type="button" onclick="toggleSettingSwitch('vibrationEnabled')" id="toggleBtn-vibrationEnabled" class="w-12 h-7 rounded-full bg-emerald-500 p-1 transition flex items-center justify-end">
+            <div class="text-[13px] font-bold text-slate-800">Вибрация</div>
+            <button type="button" onclick="toggleSettingSwitch('vibrationEnabled')" id="toggleBtn-vibrationEnabled" class="w-12 h-7 rounded-full bg-emerald-500 p-1 transition flex items-center justify-end" aria-label="Вибрация">
               <span class="w-5 h-5 rounded-full bg-white shadow transform transition"></span>
             </button>
           </div>
-
-          <!-- Watermark Toggle -->
           <div class="pt-2.5 flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-bold text-slate-800">Штамп GPS и даты на фото</div>
-              <div class="text-[10px] text-slate-400">Водяной знак подразделения, времени и точки на снимке</div>
+              <div class="text-[13px] font-bold text-slate-800">Дата и магазин на фото</div>
+              <div class="text-[11px] text-slate-400">Подтверждает, где и когда сделан снимок</div>
             </div>
-            <button type="button" onclick="toggleSettingSwitch('watermarkEnabled')" id="toggleBtn-watermarkEnabled" class="w-12 h-7 rounded-full bg-emerald-500 p-1 transition flex items-center justify-end">
+            <button type="button" onclick="toggleSettingSwitch('watermarkEnabled')" id="toggleBtn-watermarkEnabled" class="w-12 h-7 rounded-full bg-emerald-500 p-1 transition flex items-center justify-end" aria-label="Дата и магазин на фото">
               <span class="w-5 h-5 rounded-full bg-white shadow transform transition"></span>
             </button>
           </div>
-
-          <!-- Default Camera Facing -->
           <div class="pt-2.5 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-800">Камера по умолчанию</div>
-              <div class="text-[10px] text-slate-400">Для съемки сигналов и штрихкодов</div>
-            </div>
+            <div class="text-[13px] font-bold text-slate-800">Камера</div>
             <div class="flex items-center gap-1">
               <button type="button" onclick="setDefaultCameraFacing('environment')" id="camFaceEnvBtn" class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-[#009FE3] text-white transition">
                 Задняя
@@ -1161,40 +973,96 @@
           </div>
         </div>
 
-        <!-- 5. Управление данными, Экспорт отчетов и Профиль -->
+        <!-- 4. Аккаунт -->
         <div class="bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-2">
-          <div class="text-xs font-extrabold text-slate-900 mb-1">Управление профилем и данными</div>
-
-          <button type="button" onclick="logoutUser()" class="w-full py-2.5 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-between transition">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-arrow-right-from-bracket text-sky-400"></i><span>Выйти из аккаунта / Сменить пользователя</span></span>
-            <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
-          </button>
-
-          <button type="button" onclick="openOnboardingModal(true)" class="w-full py-2.5 px-3.5 rounded-2xl bg-[#F4F5F7] hover:opacity-90 text-slate-800 font-bold text-xs flex items-center justify-between transition">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-user-pen text-[#009FE3]"></i><span>Изменить анкету / Сменить пароль</span></span>
+          <h3 class="text-[14px] font-extrabold text-slate-900 mb-1">Аккаунт</h3>
+          <button type="button" onclick="openOnboardingModal(true)" class="w-full py-2.5 px-3.5 rounded-2xl bg-[#F4F5F7] hover:opacity-90 text-slate-800 font-bold text-[13px] flex items-center justify-between transition">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-user-pen text-[#009FE3]"></i><span>Изменить анкету или пароль</span></span>
             <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
           </button>
-
-          <button type="button" onclick="exportReportsToCsv()" class="w-full py-2.5 px-3.5 rounded-2xl bg-[#F4F5F7] hover:opacity-90 text-slate-800 font-bold text-xs flex items-center justify-between transition">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-file-csv text-emerald-600"></i><span>Скачать выгрузку всех отчетов (Excel / CSV)</span></span>
+          <button type="button" onclick="exportReportsToCsv()" class="w-full py-2.5 px-3.5 rounded-2xl bg-[#F4F5F7] hover:opacity-90 text-slate-800 font-bold text-[13px] flex items-center justify-between transition">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-file-csv text-emerald-600"></i><span>Скачать мои отчёты (Excel)</span></span>
             <i class="fa-solid fa-download text-[10px] text-slate-400"></i>
           </button>
-
-          <button type="button" onclick="openShareModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-[#F4F5F7] hover:opacity-90 text-slate-800 font-bold text-xs flex items-center justify-between transition">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-qrcode text-indigo-600"></i><span>Показать QR-код для телефона директора</span></span>
+          <button type="button" onclick="openShareModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-[#F4F5F7] hover:opacity-90 text-slate-800 font-bold text-[13px] flex items-center justify-between transition">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-qrcode text-indigo-600"></i><span>QR-код, чтобы открыть на другом телефоне</span></span>
             <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
           </button>
-
-          <button type="button" onclick="resetToCleanOnboarding()" class="w-full py-2.5 px-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold text-xs flex items-center justify-between transition">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-rotate-right"></i><span>Полный сброс всех данных в 0</span></span>
-            <span class="text-[10px] font-bold">С нуля</span>
-          </button>
-
-          <button type="button" onclick="openDeleteProfileModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs flex items-center justify-between shadow-sm transition active:scale-[0.99]">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-user-slash"></i><span>Удалить профиль полностью</span></span>
-            <span class="text-[10px] font-bold text-rose-100">Навсегда</span>
+          <button type="button" onclick="logoutUser()" class="w-full py-2.5 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[13px] flex items-center justify-between transition">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-arrow-right-from-bracket text-sky-400"></i><span>Выйти</span></span>
+            <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
           </button>
         </div>
+
+        <!-- 5. Для показа руководству (свернуто) -->
+        <details class="group bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
+          <summary class="cursor-pointer list-none flex items-center justify-between">
+            <span class="text-[14px] font-extrabold text-slate-900">Для показа руководству</span>
+            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition group-open:rotate-180"></i>
+          </summary>
+          <div class="mt-3 space-y-3">
+            <div class="text-[12px] font-bold text-slate-500">Название приложения</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setAppTitleFromSettings('Скажи Санте')" id="settingsTitleBtn1" class="py-2.5 px-3 rounded-2xl border-2 border-[#009FE3] bg-sky-50/40 font-extrabold text-xs text-slate-900 flex items-center justify-between transition">
+                <span>«Скажи Санте»</span>
+                <i id="settingsTitleIcon1" class="fa-solid fa-circle-check text-[#009FE3] text-xs"></i>
+              </button>
+              <button type="button" onclick="setAppTitleFromSettings('Санта.Радар')" id="settingsTitleBtn2" class="py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 font-extrabold text-xs text-slate-900 flex items-center justify-between transition">
+                <span>«Санта.Радар»</span>
+                <i id="settingsTitleIcon2" class="fa-regular fa-circle text-slate-400 text-xs"></i>
+              </button>
+            </div>
+            <button type="button" onclick="playSplashScreen()" class="w-full py-2.5 px-3 rounded-2xl bg-[#009FE3] hover:opacity-95 text-white font-extrabold text-[13px] flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
+              <i class="fa-solid fa-play text-[10px]"></i><span>Показать заставку</span>
+            </button>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[12px] font-bold text-slate-500">Бренды холдинга</span>
+                <a href="https://santa.by/brendy/" target="_blank" rel="noopener" class="text-[12px] font-bold text-[#009FE3] hover:underline flex items-center gap-1">
+                  <span>santa.by</span><i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+                </a>
+              </div>
+              <div class="grid grid-cols-5 gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
+                <div class="flex flex-col items-center gap-1 text-center">
+                  <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden"><img src="./assets/logos/santa_retail.png" alt="Санта" class="max-h-full max-w-full object-contain" /></div>
+                  <span class="text-[9px] font-bold text-slate-600 truncate w-full">Санта</span>
+                </div>
+                <div class="flex flex-col items-center gap-1 text-center">
+                  <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden"><img src="./assets/logos/bremor.png" alt="Бремор" class="max-h-full max-w-full object-contain" /></div>
+                  <span class="text-[9px] font-bold text-slate-600 truncate w-full">Бремор</span>
+                </div>
+                <div class="flex flex-col items-center gap-1 text-center">
+                  <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden"><img src="./assets/logos/savushkin.png" alt="Савушкин" class="max-h-full max-w-full object-contain" /></div>
+                  <span class="text-[9px] font-bold text-slate-600 truncate w-full">Савушкин</span>
+                </div>
+                <div class="flex flex-col items-center gap-1 text-center">
+                  <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden"><img src="./assets/logos/times_cafe.png" alt="Санта Рест" class="max-h-full max-w-full object-contain" /></div>
+                  <span class="text-[9px] font-bold text-slate-600 truncate w-full">Рест</span>
+                </div>
+                <div class="flex flex-col items-center gap-1 text-center">
+                  <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-100 overflow-hidden"><img src="./assets/logos/hotel_molodezhnaya.png" alt="Отели" class="max-h-full max-w-full object-contain" /></div>
+                  <span class="text-[9px] font-bold text-slate-600 truncate w-full">Отели</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 6. Сброс и удаление (свернуто) -->
+        <details class="group bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
+          <summary class="cursor-pointer list-none flex items-center justify-between">
+            <span class="text-[14px] font-extrabold text-rose-600">Сброс и удаление</span>
+            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition group-open:rotate-180"></i>
+          </summary>
+          <div class="mt-3 space-y-2">
+            <button type="button" onclick="resetToCleanOnboarding()" class="w-full py-2.5 px-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold text-[13px] flex items-center justify-between transition">
+              <span class="flex items-center gap-2"><i class="fa-solid fa-rotate-right"></i><span>Сбросить все данные в 0</span></span>
+            </button>
+            <button type="button" onclick="openDeleteProfileModal()" class="w-full py-2.5 px-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[13px] flex items-center justify-between shadow-sm transition active:scale-[0.99]">
+              <span class="flex items-center gap-2"><i class="fa-solid fa-user-slash"></i><span>Удалить профиль навсегда</span></span>
+            </button>
+          </div>
+        </details>
 
       </section>
 
