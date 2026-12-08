@@ -93,6 +93,7 @@ function meView(u) {
     phone: u.phone || '',
     email: u.email || '',
     legitStreak: u.legitStreak || 0,
+    passkeys: Array.isArray(u.passkeys) ? u.passkeys.length : 0,
     isModerator: Boolean(u.isModerator)
   }, sanctions(u.strikes || 0));
 }
@@ -211,6 +212,148 @@ function createApi(store, opts = {}) {
     }
     const token = await issueSession(user);
     return { ok: true, token, me: viewMe(user) };
+  }
+
+  // --- Face ID / Touch ID / отпечаток: ключи доступа (WebAuthn passkeys) ---
+  // Телефон хранит закрытый ключ и выпускает подпись только после проверки лица
+  // или пальца. Сервер хранит открытый ключ и проверяет подпись — пароль не нужен.
+  const webauthn = require('@simplewebauthn/server');
+  const passkeyChallenges = new Map(); // key -> { challenge, userId?, at }
+  const CHALLENGE_TTL = 5 * 60 * 1000;
+  const MAX_PASSKEYS = 10;
+
+  function putChallenge(key, data) {
+    const now = Date.now();
+    for (const [k, v] of passkeyChallenges) if (now - v.at > CHALLENGE_TTL) passkeyChallenges.delete(k);
+    passkeyChallenges.set(key, Object.assign({ at: now }, data));
+  }
+  function takeChallenge(key) {
+    const v = passkeyChallenges.get(key);
+    passkeyChallenges.delete(key);
+    if (!v || Date.now() - v.at > CHALLENGE_TTL) throw new HttpError(400, 'Время на подтверждение вышло. Нажмите кнопку ещё раз');
+    return v;
+  }
+  function requireRp(rp) {
+    if (!rp || !rp.rpID || !rp.origin) throw new HttpError(400, 'Face ID работает только по защищённой ссылке https');
+    return rp;
+  }
+  const passkeyList = u => (Array.isArray(u.passkeys) ? u.passkeys : []);
+
+  async function passkeyRegisterOptions(user, rp) {
+    requireRp(rp);
+    const options = await webauthn.generateRegistrationOptions({
+      rpName: 'Скажи Санте',
+      rpID: rp.rpID,
+      userID: Buffer.from(user.id, 'utf8'),
+      userName: user.phone || user.email || user.name,
+      userDisplayName: user.name || 'Сотрудник',
+      attestationType: 'none',
+      excludeCredentials: passkeyList(user).map(p => ({ id: p.id, transports: p.transports })),
+      authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+      timeout: 120000
+    });
+    putChallenge('reg:' + user.id, { challenge: options.challenge, userId: user.id });
+    return { ok: true, options };
+  }
+
+  async function passkeyRegisterVerify(user, body, rp) {
+    requireRp(rp);
+    const { challenge } = takeChallenge('reg:' + user.id);
+    let result;
+    try {
+      result = await webauthn.verifyRegistrationResponse({
+        response: body.response,
+        expectedChallenge: challenge,
+        expectedOrigin: rp.origin,
+        expectedRPID: rp.rpID,
+        requireUserVerification: true
+      });
+    } catch (e) {
+      throw new HttpError(400, 'Телефон не подтвердил Face ID. Попробуйте ещё раз');
+    }
+    if (!result.verified || !result.registrationInfo) throw new HttpError(400, 'Face ID не подтверждён');
+    const c = result.registrationInfo.credential;
+    const entry = {
+      id: c.id,
+      publicKey: Buffer.from(c.publicKey).toString('base64url'),
+      counter: c.counter || 0,
+      transports: Array.isArray(c.transports) ? c.transports.slice(0, 6) : [],
+      deviceType: result.registrationInfo.credentialDeviceType,
+      device: clip(body.device, 60),
+      createdAt: Date.now(),
+      lastUsedAt: 0
+    };
+    const updated = await store.updateUser(user.id, u => {
+      const list = passkeyList(u).filter(p => p.id !== entry.id);
+      list.push(entry);
+      u.passkeys = list.slice(-MAX_PASSKEYS);
+      return u;
+    });
+    return { ok: true, passkeys: passkeyList(updated).length };
+  }
+
+  // Вход: телефон сам предлагает сохранённый ключ, сотрудник смотрит в камеру — и всё
+  async function passkeyLoginOptions(rp) {
+    requireRp(rp);
+    const options = await webauthn.generateAuthenticationOptions({
+      rpID: rp.rpID,
+      userVerification: 'required',
+      timeout: 120000
+    });
+    const challengeId = crypto.randomBytes(16).toString('hex');
+    putChallenge('auth:' + challengeId, { challenge: options.challenge });
+    return { ok: true, options, challengeId };
+  }
+
+  async function passkeyLoginVerify(body, rp, ip) {
+    requireRp(rp);
+    const response = body.response || {};
+    const rateKey = `${ip}|passkey`;
+    if (tooManyAttempts(rateKey)) throw new HttpError(429, 'Слишком много попыток. Подождите 10 минут');
+    const { challenge } = takeChallenge('auth:' + String(body.challengeId || ''));
+    let userId = '';
+    try { userId = Buffer.from(String(response.response && response.response.userHandle || ''), 'base64url').toString('utf8'); } catch (e) {}
+    const user = userId ? await store.getUserById(userId) : null;
+    const pk = user && passkeyList(user).find(p => p.id === response.id);
+    if (!user || !pk) {
+      noteFailedAttempt(rateKey);
+      throw new HttpError(401, 'Этот Face ID не привязан к аккаунту. Войдите по паролю и включите Face ID в Настройках');
+    }
+    let result;
+    try {
+      result = await webauthn.verifyAuthenticationResponse({
+        response,
+        expectedChallenge: challenge,
+        expectedOrigin: rp.origin,
+        expectedRPID: rp.rpID,
+        credential: {
+          id: pk.id,
+          publicKey: Buffer.from(pk.publicKey, 'base64url'),
+          counter: pk.counter || 0,
+          transports: pk.transports
+        },
+        requireUserVerification: true
+      });
+    } catch (e) {
+      noteFailedAttempt(rateKey);
+      throw new HttpError(401, 'Face ID не подтверждён. Попробуйте ещё раз или войдите по паролю');
+    }
+    if (!result.verified) {
+      noteFailedAttempt(rateKey);
+      throw new HttpError(401, 'Face ID не подтверждён');
+    }
+    const fresh = await store.updateUser(user.id, u => {
+      const p = passkeyList(u).find(x => x.id === pk.id);
+      if (p) { p.counter = result.authenticationInfo.newCounter; p.lastUsedAt = Date.now(); }
+      return u;
+    });
+    const token = await issueSession(fresh || user);
+    return { ok: true, token, me: viewMe(fresh || user) };
+  }
+
+  async function passkeyRemoveAll(user) {
+    await store.updateUser(user.id, u => { u.passkeys = []; return u; });
+    return { ok: true, passkeys: 0 };
   }
 
   async function logout(req) {
@@ -545,7 +688,12 @@ function createApi(store, opts = {}) {
     sync,
     sharedView,
     meView: viewMe,
-    rememberVision
+    rememberVision,
+    passkeyRegisterOptions,
+    passkeyRegisterVerify,
+    passkeyLoginOptions,
+    passkeyLoginVerify,
+    passkeyRemoveAll
   };
 }
 

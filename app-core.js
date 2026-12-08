@@ -729,7 +729,7 @@ window.apiRequest = async function (method, pathname, body) {
 window.applyServerMe = function (me) {
   if (!me || !me.id) return false;
   const s = window.state;
-  const before = JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone, s.isModerator]);
+  const before = JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone, s.isModerator, s.passkeyCount]);
   if (s.userId !== me.id && s.participants && s.participants[s.userId]) delete s.participants[s.userId];
   s.userId = me.id;
   s.userName = me.name;
@@ -750,7 +750,7 @@ window.applyServerMe = function (me) {
   s.serverAccount = true;
   s.userPassword = ''; // пароль на телефоне больше не храним
   sessionExpiredShown = false;
-  return before !== JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone, s.isModerator]);
+  return before !== JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone, s.isModerator, s.passkeyCount]);
 };
 
 window.syncWithServer = async function (extraPayload = {}) {
@@ -1032,6 +1032,8 @@ function updateAllUI() {
     navMissionsBtn.classList.remove('hidden');
   }
   window.applyMissionsRoleLock();
+
+  if (typeof window.updateFaceIdSettingsUI === 'function') window.updateFaceIdSettingsUI();
 
   // Кабинет модератора — только тем, кого сервер считает модератором
   const modLink = document.getElementById('moderatorCabinetLink');
@@ -3350,77 +3352,246 @@ window.submitAuthLogin = async function () {
   showToast(`Вход выполнен: ${window.state.userName || 'Сотрудник'}`, `${window.state.userRole} • ${window.state.userDivision}`, 'success');
 };
 
-window.triggerFaceIdAuth = async function (mode) {
-  if (mode === 'login') {
-    window.activeAuthTab = 'login';
-    // Face ID только разблокирует уже вошедший на этом телефоне аккаунт
-    if (!window.hasServerAccount()) {
-      showOnbPasswordError('Первый раз войдите по телефону и паролю — потом можно будет по Face ID.');
-      return;
+// --- Face ID / Touch ID / отпечаток: настоящий вход по ключу доступа (WebAuthn) ---
+// Телефон хранит закрытый ключ и подписывает вход только после проверки лица/пальца.
+// Сервер проверяет подпись. Если биометрию отменили или она не прошла — входа нет.
+const b64uToBuf = s => {
+  const pad = '='.repeat((4 - (s.length % 4)) % 4);
+  const bin = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+};
+const bufToB64u = buf => {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
+function faceIdSupported() {
+  return Boolean(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+}
+
+function faceIdDeviceLabel() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/iPad/.test(ua)) return 'iPad';
+  if (/Android/.test(ua)) return 'Android';
+  if (/Mac OS X/.test(ua)) return 'Mac';
+  if (/Windows/.test(ua)) return 'Windows';
+  return 'Устройство';
+}
+
+// Понятное объяснение ошибок браузера
+function faceIdErrorText(e) {
+  const name = e && e.name;
+  if (name === 'NotAllowedError') return 'Face ID отменён или время вышло. Нажмите ещё раз.';
+  if (name === 'InvalidStateError') return 'Face ID на этом телефоне уже включён для этого аккаунта.';
+  if (name === 'SecurityError') return 'Face ID работает только по адресу сайта с https.';
+  if (name === 'NotSupportedError') return 'Этот телефон или браузер не поддерживает вход по Face ID / отпечатку.';
+  return 'Не удалось проверить Face ID. Попробуйте ещё раз или войдите по паролю.';
+}
+
+function faceIdBanner(stateName, titleText, subText) {
+  const banner = document.getElementById('faceIdScannerBanner');
+  const icon = document.getElementById('faceIdStatusIcon');
+  const title = document.getElementById('faceIdStatusTitle');
+  const sub = document.getElementById('faceIdStatusSub');
+  if (!banner) return;
+  if (stateName === 'hide') { banner.classList.add('hidden'); return; }
+  banner.classList.remove('hidden');
+  const icons = {
+    wait: 'fa-solid fa-face-smile animate-pulse text-sky-400 text-sm',
+    ok: 'fa-solid fa-circle-check text-emerald-400 text-sm',
+    error: 'fa-solid fa-circle-xmark text-rose-400 text-sm'
+  };
+  if (icon) icon.className = icons[stateName] || icons.wait;
+  if (title) title.textContent = titleText || '';
+  if (sub) sub.textContent = subText || '';
+}
+
+// Привязать Face ID к аккаунту, в который уже вошли. Возвращает true/false.
+window.enableFaceId = async function (opts = {}) {
+  const quiet = Boolean(opts.quiet);
+  if (!faceIdSupported()) {
+    if (!quiet) showToast('Face ID недоступен', 'Этот браузер не умеет вход по Face ID / отпечатку. Откройте приложение в Safari или Chrome.', 'error');
+    return false;
+  }
+  if (!window.hasServerAccount()) {
+    if (!quiet) showToast('Сначала войдите', 'Face ID включается после входа по телефону и паролю.', 'info');
+    return false;
+  }
+  const r1 = await window.apiRequest('POST', '/api/passkey/register-options', {});
+  if (!r1.ok) {
+    if (!quiet) showToast('Face ID не включён', r1.error, 'error');
+    return false;
+  }
+  const o = r1.options;
+  let cred;
+  try {
+    cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: b64uToBuf(o.challenge),
+        rp: o.rp,
+        user: { id: b64uToBuf(o.user.id), name: o.user.name, displayName: o.user.displayName },
+        pubKeyCredParams: o.pubKeyCredParams,
+        timeout: o.timeout,
+        attestation: o.attestation || 'none',
+        authenticatorSelection: o.authenticatorSelection,
+        excludeCredentials: (o.excludeCredentials || []).map(c => ({ type: 'public-key', id: b64uToBuf(c.id), transports: c.transports }))
+      }
+    });
+  } catch (e) {
+    if (!quiet) showToast('Face ID не включён', faceIdErrorText(e), e && e.name === 'InvalidStateError' ? 'info' : 'error');
+    if (e && e.name === 'InvalidStateError') { window.state.faceIdEnabled = true; saveState(); }
+    return false;
+  }
+  if (!cred) return false;
+  const resp = cred.response;
+  const payload = {
+    device: faceIdDeviceLabel(),
+    response: {
+      id: cred.id,
+      rawId: bufToB64u(cred.rawId),
+      type: cred.type,
+      authenticatorAttachment: cred.authenticatorAttachment || undefined,
+      clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+      response: {
+        clientDataJSON: bufToB64u(resp.clientDataJSON),
+        attestationObject: bufToB64u(resp.attestationObject),
+        transports: typeof resp.getTransports === 'function' ? resp.getTransports() : []
+      }
     }
+  };
+  const r2 = await window.apiRequest('POST', '/api/passkey/register', payload);
+  if (!r2.ok) {
+    if (!quiet) showToast('Face ID не включён', r2.error, 'error');
+    return false;
+  }
+  window.state.faceIdEnabled = true;
+  window.state.passkeyCount = r2.passkeys || 1;
+  try { localStorage.setItem('santa_faceid_ready', '1'); } catch (e) {}
+  saveState();
+  updateFaceIdSettingsUI();
+  playSound('success');
+  showToast('Face ID включён', 'Теперь можно входить без пароля — по лицу или отпечатку.', 'success');
+  return true;
+};
+
+window.disableFaceId = async function () {
+  const r = await window.apiRequest('DELETE', '/api/passkey');
+  if (!r.ok) { showToast('Не получилось', r.error, 'error'); return; }
+  window.state.faceIdEnabled = false;
+  window.state.passkeyCount = 0;
+  try { localStorage.removeItem('santa_faceid_ready'); } catch (e) {}
+  saveState();
+  updateFaceIdSettingsUI();
+  showToast('Face ID выключен', 'Вход теперь только по паролю. Ключ в телефоне можно удалить в настройках паролей.', 'info');
+};
+
+window.toggleFaceIdFromSettings = function () {
+  if ((window.state.passkeyCount || 0) > 0) {
+    if (confirm('Выключить вход по Face ID / отпечатку на всех телефонах?\n\nВходить можно будет по паролю.')) window.disableFaceId();
   } else {
+    window.enableFaceId();
+  }
+};
+
+function updateFaceIdSettingsUI() {
+  const btn = document.getElementById('faceIdSettingsBtn');
+  const text = document.getElementById('faceIdSettingsText');
+  const badge = document.getElementById('faceIdSettingsBadge');
+  if (!btn) return;
+  const on = (window.state.passkeyCount || 0) > 0;
+  btn.classList.toggle('hidden', !window.hasServerAccount() || !faceIdSupported());
+  if (text) text.textContent = on ? 'Вход по Face ID / отпечатку включён' : 'Включить вход по Face ID / отпечатку';
+  if (badge) {
+    badge.textContent = on ? 'ВКЛ' : 'ВЫКЛ';
+    badge.className = on ? 'text-[10px] font-extrabold text-emerald-600' : 'text-[10px] font-extrabold text-slate-400';
+  }
+}
+window.updateFaceIdSettingsUI = updateFaceIdSettingsUI;
+
+// Вход по Face ID (mode 'login') или регистрация + сразу включение Face ID (mode 'register')
+window.triggerFaceIdAuth = async function (mode) {
+  if (authRequestInFlight) return;
+
+  if (mode !== 'login') {
     window.activeAuthTab = 'register';
     const consentEl = document.getElementById('consentPersonalData');
     if (consentEl && !consentEl.checked) {
       showToast('Нужна галочка согласия', 'Отметьте согласие на обработку данных — оно над кнопкой регистрации.', 'error');
       return;
     }
+    // Аккаунт создаётся с паролем (запасной вход), затем сразу привязываем Face ID
+    await window.saveOnboardingProfile(false);
+    if (!window.hasServerAccount() || window.isEditingProfileMode) return;
+    await window.enableFaceId();
+    return;
   }
 
-  const banner = document.getElementById('faceIdScannerBanner');
-  const icon = document.getElementById('faceIdStatusIcon');
-  const title = document.getElementById('faceIdStatusTitle');
-  const sub = document.getElementById('faceIdStatusSub');
-
-  if (banner) banner.classList.remove('hidden');
-  if (icon) icon.className = 'fa-solid fa-expand animate-spin text-sky-400 text-sm';
-  if (title) title.textContent = 'Сканирование Face ID...';
-  if (sub) sub.textContent = 'Подтверждение биометрии устройства';
-
-  if (window.PublicKeyCredential && navigator.credentials && window.isSecureContext) {
-    try {
-      const challenge = new Uint8Array(32);
-      window.crypto.getRandomValues(challenge);
-      await navigator.credentials.create({
-        publicKey: {
-          challenge,
-          rp: { name: 'Скажи Санте • Контроль качества' },
-          user: {
-            id: new Uint8Array(16),
-            name: (document.getElementById('onbEmailInput')?.value || window.state.userEmail || 'user@santa.by'),
-            displayName: (document.getElementById('onbNameInput')?.value || window.state.userName || 'Сотрудник Санта')
-          },
-          pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
-          authenticatorSelection: {
-            authenticatorAttachment: 'platform',
-            userVerification: 'preferred'
-          },
-          timeout: 12000
-        }
-      });
-    } catch (e) {}
+  window.activeAuthTab = 'login';
+  clearOnbPasswordError();
+  if (!faceIdSupported()) {
+    showOnbPasswordError('Этот браузер не умеет вход по Face ID / отпечатку. Войдите по паролю.');
+    return;
   }
 
-  setTimeout(() => {
-    window.state.faceIdEnabled = true;
-    if (icon) icon.className = 'fa-solid fa-circle-check text-emerald-400 text-sm';
-    if (title) title.textContent = 'Face ID подтвержден!';
-    if (sub) sub.textContent = 'Биометрическая авторизация пройдена';
-    playSound('success');
-    setTimeout(() => {
-      if (mode === 'login') {
-        window.isSessionAuthenticated = true;
-        window.isEditingProfileMode = false;
-        try { localStorage.setItem('santa_session_logged_in', 'true'); } catch (e) {}
-        clearOnbPasswordError();
-        document.getElementById('onboardingModal').classList.add('hidden');
-        updateAllUI();
-        showToast(`Face ID: ${window.state.userName || 'Сотрудник'}`, `${window.state.userRole} • ${window.state.userDivision}`, 'success');
-      } else {
-        saveOnboardingProfile(true);
+  authRequestInFlight = true;
+  faceIdBanner('wait', 'Посмотрите на телефон…', 'Подтвердите вход лицом или отпечатком');
+  try {
+    const r1 = await window.apiRequest('POST', '/api/passkey/login-options', {});
+    if (!r1.ok) throw Object.assign(new Error(r1.error), { serverText: r1.error });
+    const o = r1.options;
+    const cred = await navigator.credentials.get({
+      publicKey: {
+        challenge: b64uToBuf(o.challenge),
+        rpId: o.rpId,
+        timeout: o.timeout,
+        userVerification: o.userVerification || 'required',
+        allowCredentials: (o.allowCredentials || []).map(c => ({ type: 'public-key', id: b64uToBuf(c.id), transports: c.transports }))
       }
-    }, 450);
-  }, 650);
+    });
+    if (!cred) throw Object.assign(new Error('cancel'), { name: 'NotAllowedError' });
+    const resp = cred.response;
+    const r2 = await window.apiRequest('POST', '/api/passkey/login', {
+      challengeId: r1.challengeId,
+      response: {
+        id: cred.id,
+        rawId: bufToB64u(cred.rawId),
+        type: cred.type,
+        authenticatorAttachment: cred.authenticatorAttachment || undefined,
+        clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+        response: {
+          clientDataJSON: bufToB64u(resp.clientDataJSON),
+          authenticatorData: bufToB64u(resp.authenticatorData),
+          signature: bufToB64u(resp.signature),
+          userHandle: resp.userHandle ? bufToB64u(resp.userHandle) : undefined
+        }
+      }
+    });
+    if (!r2.ok) throw Object.assign(new Error(r2.error), { serverText: r2.error });
+
+    authRequestInFlight = false;
+    completeServerAuth(r2);
+    window.state.faceIdEnabled = true;
+    try { localStorage.setItem('santa_faceid_ready', '1'); } catch (e) {}
+    faceIdBanner('ok', 'Face ID подтверждён', 'Вход выполнен');
+    playSound('success');
+    clearOnbPasswordError();
+    setTimeout(() => {
+      faceIdBanner('hide');
+      document.getElementById('onboardingModal').classList.add('hidden');
+      updateAllUI();
+      showToast(`Вход по Face ID: ${window.state.userName || 'Сотрудник'}`, `${window.state.userRole} • ${window.state.userDivision}`, 'success');
+    }, 400);
+  } catch (e) {
+    authRequestInFlight = false;
+    const msg = e && e.serverText ? e.serverText : faceIdErrorText(e);
+    faceIdBanner('error', 'Face ID не прошёл', msg);
+    showOnbPasswordError(msg);
+  }
 };
 
 window.closeOnboardingModal = function (forceGuest = false) {

@@ -41,6 +41,19 @@ function clientIp(req) {
 }
 
 // Обёртка для API-маршрутов: ошибки HttpError уходят пользователю понятным текстом
+// Для Face ID: ключ привязывается к домену сайта. Берём домен из заголовка Origin
+// и принимаем его, только если он совпадает с адресом сервера (https или localhost).
+function passkeyRp(req) {
+  const origin = String(req.headers.origin || '');
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().split(':')[0].toLowerCase();
+  let u;
+  try { u = new URL(origin); } catch (e) { return null; }
+  const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+  if (u.hostname.toLowerCase() !== host) return null;
+  if (u.protocol !== 'https:' && !local) return null;
+  return { rpID: u.hostname, origin: u.origin };
+}
+
 function handleApi(res, fn) {
   Promise.resolve().then(fn).then(result => sendJson(res, 200, result)).catch(err => {
     if (err && err.status && err.status < 500) return sendJson(res, err.status, { ok: false, error: err.message });
@@ -233,6 +246,20 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // iPhone (App Store): Face ID и ссылки внутри приложения работают, только если сайт
+  // подтверждает приложение. Нужна переменная APPLE_TEAM_ID (Team ID из Apple Developer).
+  if (pathname === '/.well-known/apple-app-site-association' || pathname === '/apple-app-site-association') {
+    const team = String(process.env.APPLE_TEAM_ID || '').trim();
+    if (!/^[A-Z0-9]{10}$/.test(team)) { res.writeHead(404); res.end(); return; }
+    const appId = `${team}.${process.env.IOS_BUNDLE_ID || 'com.nestnote.skazhisante'}`;
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' });
+    res.end(JSON.stringify({
+      applinks: { details: [{ appIDs: [appId], components: [{ '/': '/*' }] }] },
+      webcredentials: { apps: [appId] }
+    }));
+    return;
+  }
+
   // Android (Google Play): связь сайта с приложением, иначе вверху видна строка браузера.
   // Отпечатки ключей лежат в android/assetlinks.json.
   if (pathname === '/.well-known/assetlinks.json') {
@@ -271,6 +298,26 @@ const server = http.createServer((req, res) => {
   }
   if (pathname === '/api/me/reset-strikes' && req.method === 'POST') {
     return handleApi(res, async () => api.resetStrikes(await api.requireUser(req)));
+  }
+
+  // --- Face ID / отпечаток (ключи доступа WebAuthn) ---
+  if (pathname === '/api/passkey/register-options' && req.method === 'POST') {
+    return handleApi(res, async () => api.passkeyRegisterOptions(await api.requireUser(req), passkeyRp(req)));
+  }
+  if (pathname === '/api/passkey/register' && req.method === 'POST') {
+    return handleApi(res, async () => {
+      const user = await api.requireUser(req);
+      return api.passkeyRegisterVerify(user, await readJsonBody(req, 64 * 1024), passkeyRp(req));
+    });
+  }
+  if (pathname === '/api/passkey/login-options' && req.method === 'POST') {
+    return handleApi(res, () => api.passkeyLoginOptions(passkeyRp(req)));
+  }
+  if (pathname === '/api/passkey/login' && req.method === 'POST') {
+    return handleApi(res, async () => api.passkeyLoginVerify(await readJsonBody(req, 64 * 1024), passkeyRp(req), clientIp(req)));
+  }
+  if (pathname === '/api/passkey' && req.method === 'DELETE') {
+    return handleApi(res, async () => api.passkeyRemoveAll(await api.requireUser(req)));
   }
 
   if (pathname === '/api/ai-vision-check' && req.method === 'POST') {

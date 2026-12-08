@@ -19,3 +19,6 @@ services:
       # Телефоны или e-mail модераторов через запятую: +375291234567,boss@santa.by
       - key: MODERATOR_LOGINS
         sync: false
+      # Team ID из Apple Developer (10 символов) — для Face ID в iPhone-приложении
+      - key: APPLE_TEAM_ID
+        sync: false
