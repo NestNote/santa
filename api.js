@@ -104,12 +104,28 @@ class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
+// Страйк за ложный сигнал: 1-й — предупреждение, дальше штраф 1/2/2/3 балла, 5-й — карантин.
+// Баллы честно уходят в минус. Возвращает размер штрафа.
+function applyStrike(u) {
+  u.strikes = Math.min(5, (u.strikes || 0) + 1);
+  u.legitStreak = 0;
+  const penalty = [0, 1, 2, 2, 3][u.strikes - 1];
+  u.points = (u.points || 0) - penalty;
+  return penalty;
+}
+
 // ---------------------------------------------------------------------------
 // API
 // ---------------------------------------------------------------------------
 function createApi(store, opts = {}) {
   const demoMode = Boolean(opts.demoMode);
   const visionResults = new Map(); // visionId -> { userId, result, at }
+
+  // Модераторы: телефоны или e-mail из MODERATOR_LOGINS (через запятую).
+  // В демо-режиме без этого списка модератором считается каждый — чтобы проверить кабинет локально.
+  const moderatorLogins = new Set(String(opts.moderatorLogins || '').split(',').map(normalizeLogin).filter(Boolean));
+  const isMod = u => Boolean(u && (u.isModerator || moderatorLogins.has(u.login) || (demoMode && moderatorLogins.size === 0)));
+  const viewMe = u => Object.assign(meView(u), { isModerator: isMod(u) });
 
   async function authUser(req) {
     const header = String(req.headers.authorization || '');
@@ -174,7 +190,7 @@ function createApi(store, opts = {}) {
     };
     await store.createUser(user);
     const token = await issueSession(user);
-    return { ok: true, token, me: meView(user) };
+    return { ok: true, token, me: viewMe(user) };
   }
 
   // --- Вход ---
@@ -189,7 +205,7 @@ function createApi(store, opts = {}) {
       throw new HttpError(401, user ? 'Пароль не подходит. Проверьте раскладку и Caps Lock' : 'Аккаунт не найден. Проверьте телефон или зарегистрируйтесь');
     }
     const token = await issueSession(user);
-    return { ok: true, token, me: meView(user) };
+    return { ok: true, token, me: viewMe(user) };
   }
 
   async function logout(req) {
@@ -225,18 +241,18 @@ function createApi(store, opts = {}) {
       if (body.newPassword) u.passHash = hashPassword(String(body.newPassword));
       return u;
     });
-    return { ok: true, me: meView(updated) };
+    return { ok: true, me: viewMe(updated) };
   }
 
   async function resetOwnScore(user) {
     const updated = await store.updateUser(user.id, u => Object.assign(u, { points: 0, strikes: 0, legitStreak: 0, hardMissions: 0 }));
-    return { ok: true, me: meView(updated) };
+    return { ok: true, me: viewMe(updated) };
   }
 
   async function resetStrikes(user) {
-    if (!demoMode && !user.isModerator) throw new HttpError(403, 'Снять страйки может только модератор');
+    if (!demoMode && !isMod(user)) throw new HttpError(403, 'Снять страйки может только модератор');
     const updated = await store.updateUser(user.id, u => Object.assign(u, { strikes: 0, legitStreak: 0 }));
-    return { ok: true, me: meView(updated) };
+    return { ok: true, me: viewMe(updated) };
   }
 
   async function deleteAccount(user) {
@@ -310,10 +326,7 @@ function createApi(store, opts = {}) {
       u.strikes = u.strikes || 0;
       u.legitStreak = u.legitStreak || 0;
       if (kind === 'false') {
-        u.strikes = Math.min(5, u.strikes + 1);
-        u.legitStreak = 0;
-        penalty = [0, 1, 2, 2, 3][u.strikes - 1];
-        u.points -= penalty; // баллы честно уходят в минус
+        penalty = applyStrike(u);
       } else if (kind === 'recall') {
         awarded = RECALL_POINTS;
         u.points += awarded;
@@ -351,7 +364,7 @@ function createApi(store, opts = {}) {
       await store.setShared(missionShared);
     }
 
-    return { awarded, penalty, rehab, tariffCut, strikes: updated.strikes, me: meView(updated), aiVision };
+    return { awarded, penalty, rehab, tariffCut, strikes: updated.strikes, me: viewMe(updated), aiVision };
   }
 
   // --- Общий документ: Красный лист, магазины, миссии ---
@@ -405,7 +418,7 @@ function createApi(store, opts = {}) {
 
   // Синхронизация с телефона: профиль, сигнал, изменения общего документа
   async function sync(user, p) {
-    let me = meView(user);
+    let me = viewMe(user);
     let reportResult = null;
     if (p.participant) {
       const r = await updateProfile(user, {
@@ -425,7 +438,94 @@ function createApi(store, opts = {}) {
     return { ok: true, me, reportResult, db: await sharedView() };
   }
 
+  // ---------------------------------------------------------------------------
+  // Кабинет модератора
+  // ---------------------------------------------------------------------------
+  async function requireModerator(req) {
+    const u = await requireUser(req);
+    if (!isMod(u)) throw new HttpError(403, 'Кабинет доступен только модераторам');
+    return u;
+  }
+
+  // Очередь: сигналы с фото, которые ИИ не смог проверить
+  async function moderationQueue() {
+    const items = await store.listPendingReports(50);
+    return { ok: true, items };
+  }
+
+  // decision: approve — всё верно; reject — проблема не подтвердилась (баллы снимаются);
+  // false — ложный сигнал (баллы снимаются и ставится страйк по обычным правилам)
+  async function reviewReport(moderator, body) {
+    const decision = body.decision;
+    if (!['approve', 'reject', 'false'].includes(decision)) throw new HttpError(400, 'Неизвестное решение');
+    const report = await store.getReport(String(body.reportId || ''));
+    if (!report) throw new HttpError(404, 'Сигнал не найден');
+    if (report.review) throw new HttpError(409, 'По этому сигналу уже есть решение');
+    if (report.userId === moderator.id && !demoMode) throw new HttpError(403, 'Свои сигналы проверяет другой модератор');
+
+    let penalty = 0;
+    const returned = decision === 'approve' ? 0 : Math.max(0, Number(report.points) || 0);
+    if (decision !== 'approve') {
+      await store.updateUser(report.userId, u => {
+        u.points = (u.points || 0) - returned;
+        if (decision === 'false') penalty = applyStrike(u);
+        return u;
+      });
+    }
+    const review = {
+      decision,
+      by: moderator.name,
+      byId: moderator.id,
+      at: Date.now(),
+      comment: clip(body.comment, 300),
+      pointsTaken: returned + penalty
+    };
+    const patch = { review };
+    if (decision !== 'approve') patch.status = 'rejected';
+    const updated = await store.updateReport(report.id, patch);
+    return { ok: true, report: updated };
+  }
+
+  // Список сотрудников для модератора (с контактами — чтобы связаться)
+  async function moderatorUsers() {
+    const users = await store.listUsers();
+    const items = users.map(u => Object.assign(publicUser(u), {
+      phone: u.phone || '',
+      email: u.email || '',
+      isModerator: isMod(u),
+      createdAt: u.createdAt
+    })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ru'));
+    return { ok: true, items };
+  }
+
+  // Временный пароль: сотрудник входит с ним и меняет в профиле. Старые сессии закрываются.
+  async function moderatorResetPassword(userId) {
+    const temp = String(crypto.randomInt(100000, 1000000));
+    const updated = await store.updateUser(userId, u => Object.assign(u, { passHash: hashPassword(temp) }));
+    if (!updated) throw new HttpError(404, 'Сотрудник не найден');
+    await store.deleteSessionsForUser(userId);
+    return { ok: true, tempPassword: temp, name: updated.name };
+  }
+
+  async function moderatorResetStrikes(userId) {
+    const updated = await store.updateUser(userId, u => Object.assign(u, { strikes: 0, legitStreak: 0 }));
+    if (!updated) throw new HttpError(404, 'Сотрудник не найден');
+    return { ok: true, user: publicUser(updated) };
+  }
+
+  // Решения модератора по своим сигналам за неделю — телефон обновит по ним историю
+  async function myReviews(user) {
+    return store.listReviewsForUser(user.id, Date.now() - 7 * 86400 * 1000);
+  }
+
   return {
+    myReviews,
+    requireModerator,
+    moderationQueue,
+    reviewReport,
+    moderatorUsers,
+    moderatorResetPassword,
+    moderatorResetStrikes,
     HttpError,
     authUser,
     requireUser,
@@ -439,7 +539,7 @@ function createApi(store, opts = {}) {
     submitReport,
     sync,
     sharedView,
-    meView,
+    meView: viewMe,
     rememberVision
   };
 }

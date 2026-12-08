@@ -16,3 +16,6 @@ services:
       # Без неё данные пишутся в файл и пропадают при каждом деплое.
       - key: DATABASE_URL
         sync: false
+      # Телефоны или e-mail модераторов через запятую: +375291234567,boss@santa.by
+      - key: MODERATOR_LOGINS
+        sync: false

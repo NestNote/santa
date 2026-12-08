@@ -18,6 +18,8 @@ const USER_FIELDS = [
   'points', 'strikes', 'legitStreak', 'hardMissions', 'isModerator', 'createdAt', 'updatedAt'
 ];
 
+const isPendingReview = r => Boolean(r.aiVision && r.aiVision.manualReview && !r.review && r.status === 'approved');
+
 // ---------------------------------------------------------------------------
 // Файл (разработка)
 // ---------------------------------------------------------------------------
@@ -101,6 +103,28 @@ class FileStore {
   // field/value — необязательный фильтр по полю сигнала (status, signalType)
   async countReportsSince(userId, since, field, value) {
     return this.data.reports.filter(r => r.userId === userId && r.createdAt >= since && (!field || r[field] === value)).length;
+  }
+
+  // Сигналы, ждущие модератора: фото без подтверждения ИИ и без решения
+  async listPendingReports(limit) {
+    return this.data.reports.filter(isPendingReview).slice(0, limit);
+  }
+  async getReport(id) { return this.data.reports.find(r => r.id === id) || null; }
+  async listReviewsForUser(userId, since) {
+    return this.data.reports
+      .filter(r => r.userId === userId && r.review && r.review.at >= since)
+      .map(r => ({ id: r.id, status: r.status, review: r.review }));
+  }
+  async updateReport(id, patch) {
+    const r = this.data.reports.find(x => x.id === id);
+    if (!r) return null;
+    Object.assign(r, patch);
+    this.save();
+    return r;
+  }
+  async deleteSessionsForUser(userId) {
+    for (const [k, s] of Object.entries(this.data.sessions)) if (s.userId === userId) delete this.data.sessions[k];
+    this.save();
   }
 
   async getShared() { return this.data.shared; }
@@ -212,6 +236,34 @@ class PgStore {
       : await this.pool.query('SELECT count(*)::int AS n FROM reports WHERE user_id = $1 AND created_at >= $2', [userId, since]);
     return r.rows[0].n;
   }
+
+  async listPendingReports(limit) {
+    const r = await this.pool.query(
+      `SELECT data FROM reports
+        WHERE data->'aiVision'->>'manualReview' = 'true' AND data->>'review' IS NULL AND data->>'status' = 'approved'
+        ORDER BY created_at DESC LIMIT $1`,
+      [limit]
+    );
+    return r.rows.map(x => x.data);
+  }
+  async getReport(id) {
+    const r = await this.pool.query('SELECT data FROM reports WHERE id = $1', [id]);
+    return r.rows[0] ? r.rows[0].data : null;
+  }
+  async listReviewsForUser(userId, since) {
+    const r = await this.pool.query(
+      `SELECT id, data->>'status' AS status, data->'review' AS review FROM reports
+        WHERE user_id = $1 AND data ? 'review' AND (data->'review'->>'at')::bigint >= $2
+        ORDER BY created_at DESC LIMIT 50`,
+      [userId, since]
+    );
+    return r.rows.map(x => ({ id: x.id, status: x.status, review: x.review }));
+  }
+  async updateReport(id, patch) {
+    const r = await this.pool.query('UPDATE reports SET data = data || $2::jsonb WHERE id = $1 RETURNING data', [id, JSON.stringify(patch)]);
+    return r.rows[0] ? r.rows[0].data : null;
+  }
+  async deleteSessionsForUser(userId) { await this.pool.query('DELETE FROM sessions WHERE user_id = $1', [userId]); }
 
   async getShared() {
     const r = await this.pool.query('SELECT doc FROM shared WHERE id = 1');

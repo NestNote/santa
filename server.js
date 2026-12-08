@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 const store = createStore(__dirname);
 // Демо-режим (кнопка «Снять страйки» для всех) — только локально без базы или по DEMO_MODE=1
 const DEMO_MODE = process.env.DEMO_MODE === '1' || (!process.env.DATABASE_URL && process.env.NODE_ENV !== 'production');
-const api = createApi(store, { demoMode: DEMO_MODE });
+const api = createApi(store, { demoMode: DEMO_MODE, moderatorLogins: process.env.MODERATOR_LOGINS || '' });
 
 function readJsonBody(req, limitBytes) {
   return new Promise((resolve, reject) => {
@@ -388,7 +388,30 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/state' && req.method === 'GET') {
     return handleApi(res, async () => {
       const user = await api.requireUser(req);
-      return { ok: true, serverIps: getLocalIpAddresses(), port: PORT, me: api.meView(user), db: await api.sharedView() };
+      return { ok: true, serverIps: getLocalIpAddresses(), port: PORT, me: api.meView(user), db: await api.sharedView(), myReviews: await api.myReviews(user) };
+    });
+  }
+
+  // --- Кабинет модератора ---
+  if (pathname === '/api/mod/queue' && req.method === 'GET') {
+    return handleApi(res, async () => { await api.requireModerator(req); return api.moderationQueue(); });
+  }
+  if (pathname === '/api/mod/review' && req.method === 'POST') {
+    return handleApi(res, async () => {
+      const mod = await api.requireModerator(req);
+      return api.reviewReport(mod, await readJsonBody(req, 16 * 1024));
+    });
+  }
+  if (pathname === '/api/mod/users' && req.method === 'GET') {
+    return handleApi(res, async () => { await api.requireModerator(req); return api.moderatorUsers(); });
+  }
+  const modUserAction = pathname.match(/^\/api\/mod\/users\/([\w-]+)\/(reset-password|reset-strikes)$/);
+  if (modUserAction && req.method === 'POST') {
+    return handleApi(res, async () => {
+      await api.requireModerator(req);
+      return modUserAction[2] === 'reset-password'
+        ? api.moderatorResetPassword(modUserAction[1])
+        : api.moderatorResetStrikes(modUserAction[1]);
     });
   }
 

@@ -729,7 +729,7 @@ window.apiRequest = async function (method, pathname, body) {
 window.applyServerMe = function (me) {
   if (!me || !me.id) return false;
   const s = window.state;
-  const before = JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone]);
+  const before = JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone, s.isModerator]);
   if (s.userId !== me.id && s.participants && s.participants[s.userId]) delete s.participants[s.userId];
   s.userId = me.id;
   s.userName = me.name;
@@ -750,7 +750,7 @@ window.applyServerMe = function (me) {
   s.serverAccount = true;
   s.userPassword = ''; // пароль на телефоне больше не храним
   sessionExpiredShown = false;
-  return before !== JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone]);
+  return before !== JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone, s.isModerator]);
 };
 
 window.syncWithServer = async function (extraPayload = {}) {
@@ -809,9 +809,22 @@ window.pollServerState = async function () {
   const r = await window.apiRequest('GET', '/api/state');
   if (!r.ok) return;
   if (r.serverIps) window.serverMeta = { ips: r.serverIps, port: r.port || 3000 };
-  const meChanged = window.applyServerMe(r.me);
+  let changed = window.applyServerMe(r.me);
   if (r.db) applySharedDbToLocal(r.db);
-  if (meChanged) { saveState(); updateAllUI(); }
+  // Решения модератора по моим сигналам: отмечаем их в истории
+  (r.myReviews || []).forEach(rv => {
+    const h = (window.state.history || []).find(x => x.id === rv.id);
+    if (!h || (h.review && h.review.at === rv.review.at)) return;
+    h.review = rv.review;
+    if (rv.review.decision !== 'approve') {
+      h.status = 'rejected';
+      h.points = -(Number(rv.review.pointsTaken) || 0);
+      const label = rv.review.decision === 'false' ? 'Модератор: ложный сигнал' : 'Модератор: не подтвердилось';
+      h.title = `[${label}${rv.review.comment ? ' — ' + rv.review.comment : ''}] ${h.title || ''}`;
+    }
+    changed = true;
+  });
+  if (changed) { saveState(); updateAllUI(); }
 };
 function applySharedDbToLocal(db) {
   let changed = false;
@@ -1019,6 +1032,14 @@ function updateAllUI() {
     navMissionsBtn.classList.remove('hidden');
   }
   window.applyMissionsRoleLock();
+
+  // Кабинет модератора — только тем, кого сервер считает модератором
+  const modLink = document.getElementById('moderatorCabinetLink');
+  if (modLink) {
+    const isMod = Boolean(window.state.isModerator && window.hasServerAccount());
+    modLink.classList.toggle('hidden', !isMod);
+    modLink.classList.toggle('flex', isMod);
+  }
 
   const navStopListBtn = document.getElementById('navBtn-stoplist');
   if (navStopListBtn) {
