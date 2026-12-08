@@ -506,12 +506,27 @@ window.openPhotoInspectionModal = function (idx) {
     issues: []
   };
 
-  if (subTitle) subTitle.textContent = `Кадр #${idx + 1} • Экспертиза компьютерного зрения`;
+  if (subTitle) subTitle.textContent = `Кадр #${idx + 1} • Проверка снимка`;
+  const vv = window.getPhotoVisionView ? window.getPhotoVisionView() : { state: 'none' };
+  const vSeen = vv.r && vv.r.whatIsSeen ? vv.r.whatIsSeen : '';
+  const vText = {
+    confirmed: ['ИИ подтвердил проблему ✓', 'font-bold text-emerald-400'],
+    rejected: ['ИИ не видит эту проблему ❌', 'font-bold text-amber-400'],
+    pending: ['ИИ смотрит фото…', 'font-bold text-sky-400'],
+    unavailable: ['Проверит модератор', 'font-bold text-slate-300'],
+    none: ['Ещё не проверено', 'font-bold text-slate-300']
+  }[vv.state];
 
   if (verdictBadge) {
-    if (audit.valid) {
-      verdictBadge.textContent = '✓ ПОДЛИННЫЙ ФОТОФАКТ';
+    if (audit.valid && vv.state === 'confirmed') {
+      verdictBadge.textContent = '✓ ИИ ПОДТВЕРДИЛ';
       verdictBadge.className = 'px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+    } else if (audit.valid && vv.state === 'rejected') {
+      verdictBadge.textContent = 'ПЕРЕСНИМИТЕ';
+      verdictBadge.className = 'px-2 py-0.5 rounded font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30';
+    } else if (audit.valid) {
+      verdictBadge.textContent = vv.state === 'pending' ? 'ИИ СМОТРИТ…' : 'КАДР ЧЁТКИЙ';
+      verdictBadge.className = 'px-2 py-0.5 rounded font-bold bg-slate-500/20 text-slate-300 border border-slate-500/30';
     } else {
       verdictBadge.textContent = '❌ ОТКЛОНЁН ИИ';
       verdictBadge.className = 'px-2 py-0.5 rounded font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30';
@@ -521,38 +536,29 @@ window.openPhotoInspectionModal = function (idx) {
   if (sharpnessVal) sharpnessVal.textContent = audit.sharpness >= 40 ? 'Чёткий фокус' : 'Смазанный кадр';
   if (lumVal) lumVal.textContent = audit.avgLum < 45 ? 'Слишком темно' : (audit.avgLum > 230 ? 'Пересвет' : 'В норме');
 
+  // Что в кадре и есть ли проблема — только со слов ИИ-зрения
   if (varianceVal) {
-    if (audit.shelfVerified) {
-      varianceVal.textContent = 'Полочный стеллаж сети';
-      varianceVal.className = 'font-bold text-emerald-400';
-    } else if (audit.coolerDetected) {
-      varianceVal.textContent = 'Холодильная витрина / бонета';
-      varianceVal.className = 'font-bold text-cyan-400';
-    } else if (audit.freshDetected) {
-      varianceVal.textContent = 'Фреш-зона: фрукты / овощи';
-      varianceVal.className = 'font-bold text-emerald-400';
-    } else if (audit.bakeryDetected) {
-      varianceVal.textContent = 'Пекарня / выпечка';
-      varianceVal.className = 'font-bold text-orange-400';
-    } else if (audit.priceTagDetected) {
-      varianceVal.textContent = 'Ценник / шелфтокер';
-      varianceVal.className = 'font-bold text-amber-400';
-    } else if (audit.barcodeDetected) {
-      varianceVal.textContent = 'Штрихкод / маркировка';
-      varianceVal.className = 'font-bold text-sky-400';
-    } else if (audit.productPackageDetected) {
-      varianceVal.textContent = 'Упаковка товара сети';
-      varianceVal.className = 'font-bold text-sky-400';
-    } else {
-      varianceVal.textContent = 'Бытовой фон (не витрина)';
-      varianceVal.className = 'font-bold text-rose-400';
-    }
+    varianceVal.textContent = vSeen || (vv.state === 'pending' ? 'ИИ смотрит…' : 'Неизвестно — ИИ-проверка недоступна');
+    varianceVal.className = vSeen ? 'font-bold text-slate-100' : 'font-bold text-slate-400';
+  }
+  if (edgesVal) {
+    edgesVal.textContent = vText[0];
+    edgesVal.className = vText[1];
+  }
+  if (detectedTags) {
+    const tags = [];
+    if (vv.state === 'confirmed' && vv.r.suggestedProblem) tags.push(['emerald', vv.r.suggestedProblem]);
+    if (vv.state === 'rejected' && vv.r.reason) tags.push(['amber', vv.r.reason]);
+    if (vv.state === 'rejected' && vv.r.reshootTip) tags.push(['sky', 'Как переснять: ' + vv.r.reshootTip]);
+    detectedTags.innerHTML = tags.length
+      ? tags.map(([c, t]) => `<span class="px-2 py-0.5 rounded-md bg-${c}-500/20 text-${c}-300 border border-${c}-500/30 font-bold">${cvEsc(t)}</span>`).join('')
+      : `<span class="px-2 py-0.5 rounded-md bg-slate-500/20 text-slate-300 border border-slate-500/30 font-bold">${vText[0]}</span>`;
   }
 
   if (skinVal) {
     const hasFace = audit.isFaceDetected || (audit.issues && audit.issues.some(x => x.includes('лицо')));
     if (hasFace) {
-      skinVal.textContent = 'Обнаружено лицо / человек ❌';
+      skinVal.textContent = 'Похоже на лицо / человека ❌';
       skinVal.className = 'font-bold text-rose-400';
     } else {
       skinVal.textContent = 'Лиц в кадре нет ✓';
@@ -560,58 +566,13 @@ window.openPhotoInspectionModal = function (idx) {
     }
   }
 
-  if (edgesVal) {
-    if (audit.shelfVerified) {
-      edgesVal.textContent = 'Полка и выкладка опознаны ✓';
-      edgesVal.className = 'font-bold text-emerald-400';
-    } else if (audit.coolerDetected) {
-      edgesVal.textContent = 'Контур охлаждаемой витрины ✓';
-      edgesVal.className = 'font-bold text-cyan-400';
-    } else if (audit.freshDetected) {
-      edgesVal.textContent = 'Выкладка свежих продуктов ✓';
-      edgesVal.className = 'font-bold text-emerald-400';
-    } else if (audit.bakeryDetected) {
-      edgesVal.textContent = 'Витрина выпечки и кулинарии ✓';
-      edgesVal.className = 'font-bold text-orange-400';
-    } else if (audit.priceTagDetected) {
-      edgesVal.textContent = 'Ценник опознан ✓';
-      edgesVal.className = 'font-bold text-amber-400';
-    } else if (audit.barcodeDetected) {
-      edgesVal.textContent = 'Штрихкод опознан ✓';
-      edgesVal.className = 'font-bold text-sky-400';
-    } else if (audit.productPackageDetected) {
-      edgesVal.textContent = 'Контур товара опознан ✓';
-      edgesVal.className = 'font-bold text-sky-400';
-    } else {
-      edgesVal.textContent = 'Витрина и товар не обнаружены ❌';
-      edgesVal.className = 'font-bold text-rose-400';
-    }
-  }
-
-  if (detectedTags) {
-    const list = Array.isArray(audit.detected) && audit.detected.length > 0 ? audit.detected : [];
-    if (list.length > 0) {
-      detectedTags.innerHTML = list.map(d => `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">${d}</span>`).join('');
-    } else {
-      detectedTags.innerHTML = `<span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">Объекты торгового зала не найдены</span>`;
-    }
-  }
-
-  // Отрисовка динамических рамок компьютерного зрения (Bounding Boxes)
+  // Рамки вокруг «объектов» рисовал пиксельный фильтр наугад — не показываем их
   const overlay = document.getElementById('inspectionBoundingOverlay');
   if (overlay) {
-    if (audit.valid && Array.isArray(audit.boundingBoxes) && audit.boundingBoxes.length > 0) {
-      overlay.innerHTML = audit.boundingBoxes.map(b => `
-        <div class="absolute border-2 rounded-lg pointer-events-none transition-all duration-300" style="border-color: ${b.color}; left: ${b.x}%; top: ${b.y}%; width: ${b.w}%; height: ${b.h}%; box-shadow: 0 0 10px ${b.color}55;">
-          <span class="absolute -top-3.5 left-1 px-1.5 py-0.2 text-[8px] font-black rounded text-white shadow-xs" style="background-color: ${b.color};">${b.label}</span>
-        </div>
-      `).join('');
-    } else {
-      overlay.innerHTML = '';
-    }
+    overlay.innerHTML = '';
   }
 
-  const pseudoHash = 'SHA-256: ' + (item.url ? item.url.slice(-16).replace(/[^a-zA-Z0-9]/g, '') : 'a1b2c3d4e5f6');
+  const pseudoHash =  (item.url ? item.url.slice(-16).replace(/[^a-zA-Z0-9]/g, '') : 'a1b2c3d4e5f6');
   if (hashText) hashText.textContent = pseudoHash;
   const store = (window.state && (window.state.currentStoreName || window.state.favoriteStore)) || 'Магазин не указан';
   if (gpsText) gpsText.textContent = store;
@@ -808,6 +769,22 @@ window.resumeLiveCameraForNextShot = function () {
   startReportCamera();
 };
 
+// Что на фото — решает только ИИ-зрение (сервер). Локальный фильтр знает лишь
+// резкость, свет и лица, поэтому про содержимое кадра он ничего не утверждает.
+function cvEsc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+window.getPhotoVisionView = function () {
+  const v = window.SIGNAL_AI && window.SIGNAL_AI.vision;
+  if (!v) return { state: 'none' };
+  if (v.status === 'pending') return { state: 'pending' };
+  if (v.status === 'done') {
+    const r = v.result || {};
+    return { state: r.verdict === 'confirmed' ? 'confirmed' : 'rejected', r };
+  }
+  return { state: 'unavailable', r: v.result || {} };
+};
+
 window.renderCapturedMediaStrip = function () {
   const stripBox = document.getElementById('capturedMediaStripBox');
   const countBadge = document.getElementById('capturedMediaCountBadge');
@@ -830,6 +807,7 @@ window.renderCapturedMediaStrip = function () {
   }
 
   stripBox.classList.remove('hidden');
+  const vv = window.getPhotoVisionView();
 
   // 1. Миниатюры прикреплённых фото с бейджами верификации ИИ и кнопкой ИИ-Паспорта
   thumbsContainer.innerHTML = list.map((m, idx) => {
@@ -841,9 +819,17 @@ window.renderCapturedMediaStrip = function () {
       badgeHtml = `<span class="pointer-events-none absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-indigo-600/90 text-white text-[8px] font-black shadow-xs flex items-center gap-0.5"><i class="fa-solid fa-video"></i>5с</span>`;
       borderCls = 'border-indigo-400';
     } else if (audit) {
-      if (audit.valid) {
-        badgeHtml = `<span class="pointer-events-none absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[8px] font-black shadow-xs flex items-center gap-0.5"><i class="fa-solid fa-check"></i>Проверено</span>`;
+      if (audit.valid && vv.state === 'confirmed') {
+        badgeHtml = `<span class="pointer-events-none absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[8px] font-black shadow-xs flex items-center gap-0.5"><i class="fa-solid fa-check"></i>ИИ ✓</span>`;
         borderCls = 'border-emerald-500 ring-2 ring-emerald-400/30';
+      } else if (audit.valid && vv.state === 'rejected') {
+        badgeHtml = `<span class="pointer-events-none absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-amber-500 text-white text-[8px] font-black shadow-xs flex items-center gap-0.5"><i class="fa-solid fa-camera-rotate"></i>Не то</span>`;
+        borderCls = 'border-amber-500 ring-2 ring-amber-400/40';
+      } else if (audit.valid && vv.state === 'pending') {
+        badgeHtml = `<span class="pointer-events-none absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-sky-600 text-white text-[8px] font-black shadow-xs animate-pulse">ИИ смотрит</span>`;
+      } else if (audit.valid) {
+        badgeHtml = `<span class="pointer-events-none absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-slate-600 text-white text-[8px] font-black shadow-xs">Кадр ок</span>`;
+        borderCls = 'border-slate-400';
       } else {
         badgeHtml = `<span class="pointer-events-none absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[8px] font-black shadow-xs flex items-center gap-0.5 animate-pulse"><i class="fa-solid fa-xmark"></i>Отклонено</span>`;
         borderCls = 'border-rose-500 ring-2 ring-rose-400/40';
@@ -880,34 +866,46 @@ window.renderCapturedMediaStrip = function () {
         return `
           <div class="p-2 rounded-xl bg-sky-50/70 border border-sky-200 text-slate-700 text-[10px] flex items-center gap-2 animate-pulse">
             <i class="fa-solid fa-spinner fa-spin text-[#009FE3]"></i>
-            <span>Кадр #${idx + 1}: ИИ проводит попиксельную экспертизу (резкость, освещение, полки, маркировка)...</span>
+            <span>Кадр #${idx + 1}: проверяем резкость и свет…</span>
           </div>
         `;
       }
       if (audit.valid) {
-        const title = audit.shelfVerified
-          ? 'Полочный стеллаж с выкладкой'
-          : (audit.priceTagDetected ? 'Ценник / маркировка' : (audit.productPackageDetected ? 'Упаковка товара в фокусе' : 'Подлинный объект'));
+        // Цвет и текст карточки — по вердикту ИИ-зрения, а не по догадкам фильтра
+        const tone = { confirmed: 'emerald', rejected: 'amber', pending: 'sky' }[vv.state] || 'slate';
+        const head = {
+          confirmed: 'ИИ видит проблему на фото',
+          rejected: 'ИИ: на фото не та проблема',
+          pending: 'ИИ смотрит, что на фото…',
+          unavailable: 'Кадр чёткий — содержимое проверит модератор',
+          none: 'Кадр чёткий'
+        }[vv.state];
+        const icon = { confirmed: 'fa-circle-check', rejected: 'fa-camera-rotate', pending: 'fa-spinner fa-spin' }[vv.state] || 'fa-user-check';
+        const seenLine = vv.r && vv.r.whatIsSeen
+          ? `<div class="text-slate-700 font-medium leading-snug">👁 <strong>На фото:</strong> ${cvEsc(vv.r.whatIsSeen)}</div>`
+          : (vv.state === 'unavailable'
+            ? `<div class="text-slate-600 leading-snug">ИИ-проверка сейчас недоступна, поэтому что именно на снимке, приложение не знает.</div>`
+            : '');
+        const whyLine = vv.state === 'rejected'
+          ? `<div class="text-amber-900 font-bold leading-snug">${cvEsc(vv.r.reason || '')}${vv.r.reshootTip ? `<br><span class="font-medium">Как переснять: ${cvEsc(vv.r.reshootTip)}</span>` : ''}</div>`
+          : '';
         return `
-          <div class="p-2.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-slate-800 text-[10px] space-y-1 shadow-xs">
-            <div class="flex items-center justify-between">
-              <span class="font-extrabold text-emerald-800 flex items-center gap-1.5">
-                <i class="fa-solid fa-circle-check text-emerald-600 text-xs"></i>
-                <span>Кадр #${idx + 1}: ${title}</span>
+          <div class="p-2.5 rounded-2xl bg-${tone}-50/80 border border-${tone}-200 text-slate-800 text-[10px] space-y-1 shadow-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-${tone}-800 flex items-center gap-1.5">
+                <i class="fa-solid ${icon} text-${tone}-600 text-xs"></i>
+                <span>Кадр #${idx + 1}: ${head}</span>
               </span>
-              <span class="px-2 py-0.5 rounded-full font-extrabold text-[9px] bg-emerald-100 text-emerald-800">
-                Чёткий фокус ✓
-              </span>
+              ${vv.state === 'rejected' ? `
+                <button type="button" onclick="removeCapturedMediaAt(${idx}); resumeLiveCameraForNextShot();" class="px-2 py-0.5 rounded-full bg-amber-500 hover:bg-amber-400 text-white font-extrabold text-[9px] shadow-xs transition active:scale-95 shrink-0">Переснять</button>
+              ` : ''}
             </div>
-            <div class="text-slate-700 font-medium leading-snug">
-              🔍 <strong>Обнаружено:</strong> ${audit.detected && audit.detected.length ? audit.detected.join(', ') : 'Подтверждённый объект'}
-            </div>
+            ${seenLine}
+            ${whyLine}
             <div class="text-[9px] text-slate-500 flex items-center gap-2 pt-0.5 flex-wrap">
-              <span>💡 Освещение: ${audit.lightingText}</span>
+              <span>💡 Свет: ${cvEsc(audit.lightingText || 'в норме')}</span>
               <span>•</span>
-              <span>📐 Витрина: ${audit.shelfVerified ? '<strong class="text-emerald-700">Опознана ✓</strong>' : '<strong class="text-slate-400">Не в кадре</strong>'}</span>
-              <span>•</span>
-              <span>📦 Товар: ${audit.productPackageDetected || audit.shelfVerified || audit.priceTagDetected ? '<strong class="text-emerald-700">Опознан ✓</strong>' : '<strong class="text-slate-400">Не в кадре</strong>'}</span>
+              <span>🎯 Резкость: ${audit.sharpness >= 40 ? 'чётко' : 'есть смаз'}</span>
             </div>
             ${audit.isDuplicate ? `
               <div class="p-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[9px] font-bold flex items-center gap-1.5">
@@ -915,12 +913,12 @@ window.renderCapturedMediaStrip = function () {
                 <span>Обнаружен дубликат кадра #1 — снимите деталь крупно или смените ракурс</span>
               </div>
             ` : ''}
-            <div class="pt-1 flex items-center justify-between border-t border-emerald-200/60">
-              <button type="button" onclick="openPhotoInspectionModal(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-[9px] flex items-center gap-1 transition">
+            <div class="pt-1 flex items-center justify-between border-t border-${tone}-200/60">
+              <button type="button" onclick="openPhotoInspectionModal(${idx})" class="px-2.5 py-1 rounded-lg bg-${tone}-100 hover:bg-${tone}-200 text-${tone}-900 font-extrabold text-[9px] flex items-center gap-1 transition">
                 <i class="fa-solid fa-shield-halved"></i>
                 <span>Открыть проверку кадра #${idx + 1}</span>
               </button>
-              <span class="text-[9px] font-mono text-emerald-700 font-bold">Подтверждено</span>
+              <span class="text-[9px] font-mono text-${tone}-700 font-bold">${{ confirmed: 'Подтверждено ИИ', rejected: 'Переснять', pending: 'Проверка…', unavailable: 'Модератору' }[vv.state] || ''}</span>
             </div>
           </div>
         `;

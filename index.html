@@ -2089,7 +2089,7 @@
 
           <!-- Scene Depth / Variance -->
           <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/60">
-            <span class="text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-cube text-indigo-400 text-[10px]"></i>Объект в кадре:</span>
+            <span class="text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-cube text-indigo-400 text-[10px]"></i>Что на фото (ИИ):</span>
             <span id="inspectionVarianceVal" class="font-bold text-slate-300">Определяется...</span>
           </div>
 
@@ -2101,21 +2101,21 @@
 
           <!-- Shelf Rails & Tags -->
           <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/60">
-            <span class="text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-barcode text-emerald-400 text-[10px]"></i>Структуры витрины:</span>
+            <span class="text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-barcode text-emerald-400 text-[10px]"></i>Проблема видна?</span>
             <span id="inspectionEdgesVal" class="font-bold text-slate-300">Проверка объекта...</span>
           </div>
         </div>
 
         <!-- Detected Elements List -->
         <div class="p-2.5 rounded-2xl bg-slate-950/40 border border-slate-800 space-y-1">
-          <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Распознанные объекты в кадре:</div>
+          <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Вывод ИИ:</div>
           <div id="inspectionDetectedTags" class="flex flex-wrap gap-1 text-[10px]"></div>
         </div>
 
         <!-- Digital Fingerprint & Audit Signature -->
         <div class="text-[9px] font-mono text-slate-500 bg-slate-950/80 p-2 rounded-xl border border-slate-800/60 space-y-0.5">
           <div class="flex items-center justify-between">
-            <span>Цифровой хэш кадра:</span>
+            <span>Отпечаток кадра:</span>
             <span id="inspectionHashText" class="text-slate-400 truncate max-w-[140px]">SHA-256: 7f3b...</span>
           </div>
           <div class="flex items-center justify-between">

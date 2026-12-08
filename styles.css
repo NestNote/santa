@@ -358,3 +358,19 @@ body.dark-theme #signalCheckDetailsBox .text-emerald-800,
 body.dark-theme #signalCheckDetailsBox .text-emerald-700 { color: #a7f3d0 !important; }
 body.dark-theme #signalCheckDetailsBox .text-slate-800,
 body.dark-theme #signalCheckDetailsBox .text-slate-600 { color: #e2e8f0 !important; }
+/* Карточки кадров под фото в тёмной теме */
+body.dark-theme #aiPhotoAuditStrip > div { background: rgba(255,255,255,0.06) !important; }
+body.dark-theme #aiPhotoAuditStrip .text-amber-800,
+body.dark-theme #aiPhotoAuditStrip .text-amber-900,
+body.dark-theme #aiPhotoAuditStrip .text-amber-700 { color: #fde68a !important; }
+body.dark-theme #aiPhotoAuditStrip .text-emerald-800,
+body.dark-theme #aiPhotoAuditStrip .text-emerald-700 { color: #a7f3d0 !important; }
+body.dark-theme #aiPhotoAuditStrip .text-sky-800,
+body.dark-theme #aiPhotoAuditStrip .text-sky-700 { color: #bae6fd !important; }
+body.dark-theme #aiPhotoAuditStrip .text-slate-800,
+body.dark-theme #aiPhotoAuditStrip .text-slate-700,
+body.dark-theme #aiPhotoAuditStrip .text-slate-600 { color: #e2e8f0 !important; }
+body.dark-theme #aiPhotoAuditStrip .text-slate-500 { color: #94a3b8 !important; }body.dark-theme #aiPhotoAuditStrip button.text-amber-900,
+body.dark-theme #aiPhotoAuditStrip button.text-emerald-900,
+body.dark-theme #aiPhotoAuditStrip button.text-sky-900,
+body.dark-theme #aiPhotoAuditStrip button.text-slate-900 { color: #0f172a !important; }

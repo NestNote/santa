@@ -1073,12 +1073,15 @@ window.ensureAiVisionCheck = function (inp) {
 
   const job = { key, status: 'pending', result: null, startedAt: Date.now() };
   S.vision = job;
+  const redrawStrip = () => { if (typeof window.renderCapturedMediaStrip === 'function') window.renderCapturedMediaStrip(); };
+  setTimeout(redrawStrip, 0);
 
   (async () => {
     const finish = (status, result) => {
       if (S.vision !== job) return; // фото уже поменялись — ответ устарел
       job.status = status;
       job.result = result;
+      redrawStrip();
       window.autoTriggerAiAnalysis(0);
     };
     try {
