@@ -56,9 +56,17 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2'
 };
+
+// Files in the repo root that must never be served to the browser
+const PRIVATE_FILES = new Set([
+  'server.js', 'shared_db.json', 'package.json', 'package-lock.json',
+  'render.yaml', 'Dockerfile'
+]);
 
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -250,6 +258,13 @@ const server = http.createServer((req, res) => {
   let filePath = pathname === '/' ? '/index.html' : pathname;
   filePath = path.join(__dirname, path.normalize(filePath).replace(/^(\.\.[\/\\])+/, ''));
 
+  const relPath = path.relative(__dirname, filePath);
+  if (PRIVATE_FILES.has(relPath) || relPath.split(path.sep).some(seg => seg.startsWith('.'))) {
+    res.writeHead(404);
+    res.end('Not found');
+    return;
+  }
+
   fs.stat(filePath, (err, stats) => {
     if (err || !stats.isFile()) {
       const indexFallback = path.join(__dirname, 'index.html');
@@ -278,7 +293,10 @@ const server = http.createServer((req, res) => {
         res.end('Server error');
         return;
       }
-      const isDynamic = ext === '.html' || ext === '.json' || path.basename(filePath) === 'sw.js';
+      // App code (root-level .html/.js/.css/.json) must revalidate so a deploy reaches users at once;
+      // vendor/ and assets/ rarely change and may be cached for a day.
+      const isStatic = /^(vendor|assets)[\/\\]/.test(relPath);
+      const isDynamic = !isStatic && ['.html', '.json', '.js', '.css'].includes(ext);
       const cacheControl = isDynamic
         ? 'no-cache, no-store, must-revalidate'
         : 'public, max-age=86400';

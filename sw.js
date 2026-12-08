@@ -1,13 +1,45 @@
-const CACHE_NAME = 'santa-radar-v15';
-const ASSETS = [
+const CACHE_NAME = 'santa-radar-v16';
+
+// Everything the app needs to start without network.
+const APP_SHELL = [
+  './',
+  './index.html',
   './manifest.json',
-  './assets/logos/santa_retail.png'
+  './styles.css',
+  './tailwind.config.js',
+  './brand-logos-data.js',
+  './belarus-stores.js',
+  './brand-data.js',
+  './app-media-stores.js',
+  './app-camera-voice.js',
+  './app-ai-agents.js',
+  './app-core.js',
+  './vendor/tailwindcss.js',
+  './vendor/all.min.css',
+  './vendor/inter.css',
+  './vendor/html5-qrcode.min.js',
+  './vendor/mqtt.min.js',
+  './vendor/webfonts/fa-solid-900.woff2',
+  './vendor/webfonts/fa-regular-400.woff2',
+  './vendor/webfonts/fa-brands-400.woff2',
+  './vendor/fonts/inter-latin.woff2',
+  './vendor/fonts/inter-latin-ext.woff2',
+  './vendor/fonts/inter-cyrillic.woff2',
+  './vendor/fonts/inter-cyrillic-ext.woff2',
+  './assets/logos/santa_retail.png',
+  './assets/logos/bremor.png',
+  './assets/logos/savushkin.png',
+  './assets/logos/times_cafe.png',
+  './assets/logos/hotel_molodezhnaya.png'
 ];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS).catch(() => {}))
+    caches.open(CACHE_NAME).then(cache =>
+      // Add one by one so a single missing file doesn't break the whole install
+      Promise.all(APP_SHELL.map(url => cache.add(url).catch(() => {})))
+    )
   );
 });
 
@@ -20,18 +52,26 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
+// Network first (fresh code after deploy), cache as offline fallback.
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-  if (event.request.url.includes('/api/')) return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then(response => {
         if (response && response.status === 200) {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone)).catch(() => {});
+          caches.open(CACHE_NAME).then(cache => cache.put(req, clone)).catch(() => {});
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() =>
+        caches.match(req, { ignoreSearch: req.mode === 'navigate' })
+          .then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+      )
   );
 });

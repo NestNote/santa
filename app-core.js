@@ -3440,11 +3440,20 @@ function showToast(title, message, type) {
     iconBox.innerHTML = '<i class="fa-solid fa-check"></i>';
   }
 
+  // Restart the entry animation if a toast is already visible
+  toast.classList.add('hidden');
+  void toast.offsetWidth;
   toast.classList.remove('hidden');
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toast.classList.add('hidden');
-  }, 4000);
+  // Info messages are short-lived; errors stay a bit longer so they can be read
+  const duration = type === 'info' ? 2500 : type === 'error' ? 4500 : 3500;
+  toastTimer = setTimeout(window.hideToast, duration);
+};
+
+window.hideToast = function () {
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  const toast = document.getElementById('toastNotification');
+  if (toast) toast.classList.add('hidden');
 };
 
 // Wide Mode toggle

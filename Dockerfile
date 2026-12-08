@@ -8,9 +8,6 @@ COPY package.json ./
 # Copy all source files
 COPY . .
 
-# Bundle scripts into index.html
-RUN node bundle.js
-
 # Expose default port
 EXPOSE 3000
 
