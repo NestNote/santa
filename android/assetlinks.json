@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.nestnote.skazhisante",
+        "sha256_cert_fingerprints": ["A2:34:D0:73:7E:09:B0:7F:9A:BA:CF:65:03:EB:25:32:99:86:5F:A5:58:67:94:50:AB:66:6A:B2:A6:85:17:35"]
+      }
+    }]
