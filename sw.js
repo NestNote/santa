@@ -1,4 +1,4 @@
-const CACHE_NAME = 'santa-radar-v24';
+const CACHE_NAME = 'santa-radar-v25';
 
 // Everything the app needs to start without network.
 const APP_SHELL = [

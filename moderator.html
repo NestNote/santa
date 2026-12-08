@@ -8,26 +8,32 @@
   <script src="./vendor/tailwindcss.js"></script>
   <link rel="stylesheet" href="./vendor/all.min.css" />
   <link rel="stylesheet" href="./vendor/inter.css" />
-  <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    /* iPhone: шапка не должна залезать под часы и «чёлку» — там iOS перехватывает нажатия */
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-x { padding-left: max(env(safe-area-inset-left, 0px), 16px); padding-right: max(env(safe-area-inset-right, 0px), 16px); }
+    button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  </style>
 </head>
 <body class="bg-[#F4F5F7] text-slate-900 min-h-screen">
-  <header class="sticky top-0 z-10 bg-[#009FE3] text-white shadow">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-      <a href="./" class="text-xs font-bold bg-white/20 hover:bg-white/30 rounded-xl px-3 py-1.5">← В приложение</a>
-      <h1 class="font-extrabold text-base flex-1">Кабинет модератора</h1>
-      <span id="modName" class="text-xs opacity-90"></span>
+  <header class="sticky top-0 z-30 bg-[#009FE3] text-white shadow safe-top">
+    <div class="max-w-3xl mx-auto safe-x py-3 flex items-center gap-3">
+      <a href="./" class="text-sm font-bold bg-white/20 hover:bg-white/30 rounded-xl px-3 py-2.5">← В приложение</a>
+      <h1 class="font-extrabold text-base flex-1 truncate">Кабинет модератора</h1>
+      <span id="modName" class="text-xs opacity-90 truncate max-w-[30%]"></span>
     </div>
-    <nav class="max-w-3xl mx-auto px-4 pb-2 flex gap-2">
-      <button id="tabQueueBtn" onclick="showTab('queue')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-[#009FE3]">
+    <nav class="max-w-3xl mx-auto safe-x pb-3 flex gap-2">
+      <button type="button" id="tabQueueBtn" onclick="showTab('queue')" class="flex-1 min-h-[44px] px-2 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap bg-white text-[#009FE3]">
         Проверка сигналов <span id="queueCount" class="ml-1 px-1.5 rounded-md bg-[#009FE3] text-white">…</span>
       </button>
-      <button id="tabUsersBtn" onclick="showTab('users')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white/20 text-white">
+      <button type="button" id="tabUsersBtn" onclick="showTab('users')" class="flex-1 min-h-[44px] px-2 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap bg-white/20 text-white">
         Сотрудники
       </button>
     </nav>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4 py-4 space-y-3">
+  <main class="max-w-3xl mx-auto safe-x py-4 pb-[max(env(safe-area-inset-bottom),16px)] space-y-3">
     <div id="notice" class="hidden p-4 rounded-2xl bg-white border border-slate-200 text-sm"></div>
 
     <section id="tabQueue" class="space-y-3">

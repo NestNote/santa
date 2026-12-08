@@ -48,8 +48,8 @@ window.showTab = function (name) {
   const isQueue = name === 'queue';
   document.getElementById('tabQueue').classList.toggle('hidden', !isQueue);
   document.getElementById('tabUsers').classList.toggle('hidden', isQueue);
-  document.getElementById('tabQueueBtn').className = `px-3 py-1.5 rounded-xl text-xs font-extrabold ${isQueue ? 'bg-white text-[#009FE3]' : 'bg-white/20 text-white'}`;
-  document.getElementById('tabUsersBtn').className = `px-3 py-1.5 rounded-xl text-xs font-extrabold ${!isQueue ? 'bg-white text-[#009FE3]' : 'bg-white/20 text-white'}`;
+  document.getElementById('tabQueueBtn').className = `flex-1 min-h-[44px] px-2 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap ${isQueue ? 'bg-white text-[#009FE3]' : 'bg-white/20 text-white'}`;
+  document.getElementById('tabUsersBtn').className = `flex-1 min-h-[44px] px-2 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap ${!isQueue ? 'bg-white text-[#009FE3]' : 'bg-white/20 text-white'}`;
   if (!isQueue) loadUsers();
 };
 
