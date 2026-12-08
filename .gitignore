@@ -6,3 +6,6 @@ scratch/
 .netlify/
 .DS_Store
 Thumbs.db
+
+# Runtime data (created by server.js)
+shared_db.json
