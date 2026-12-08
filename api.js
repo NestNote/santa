@@ -124,7 +124,12 @@ function createApi(store, opts = {}) {
   // Модераторы: телефоны или e-mail из MODERATOR_LOGINS (через запятую).
   // В демо-режиме без этого списка модератором считается каждый — чтобы проверить кабинет локально.
   const moderatorLogins = new Set(String(opts.moderatorLogins || '').split(',').map(normalizeLogin).filter(Boolean));
-  const isMod = u => Boolean(u && (u.isModerator || moderatorLogins.has(u.login) || (demoMode && moderatorLogins.size === 0)));
+  // Модератор — если в MODERATOR_LOGINS есть его телефон ИЛИ почта (логин — только одно из них).
+  const isMod = u => Boolean(u && (
+    u.isModerator ||
+    [u.login, normalizeLogin(u.phone), normalizeLogin(u.email)].some(k => k && moderatorLogins.has(k)) ||
+    (demoMode && moderatorLogins.size === 0)
+  ));
   const viewMe = u => Object.assign(meView(u), { isModerator: isMod(u) });
 
   async function authUser(req) {
