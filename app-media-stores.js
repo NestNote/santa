@@ -112,6 +112,36 @@ window.toggleSound = function () {
 window.selectedRegionFilter = 'all';
 let nominatimTimer = null;
 
+// Overpass (OpenStreetMap): основной сервер часто перегружен, поэтому пробуем
+// несколько зеркал по очереди, каждое не дольше 7 секунд.
+const OVERPASS_MIRRORS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter'
+];
+window.overpassFetch = async function (query, outerSignal) {
+  let lastErr = null;
+  for (const base of OVERPASS_MIRRORS) {
+    if (outerSignal && outerSignal.aborted) throw new DOMException('aborted', 'AbortError');
+    const ctrl = new AbortController();
+    const onAbort = () => ctrl.abort();
+    if (outerSignal) outerSignal.addEventListener('abort', onAbort);
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const res = await fetch(`${base}?data=${encodeURIComponent(query)}`, { signal: ctrl.signal });
+      if (!res.ok) throw new Error('overpass ' + res.status);
+      return await res.json();
+    } catch (e) {
+      if (outerSignal && outerSignal.aborted) throw e;
+      lastErr = e;
+    } finally {
+      clearTimeout(timer);
+      if (outerSignal) outerSignal.removeEventListener('abort', onAbort);
+    }
+  }
+  throw lastErr || new Error('overpass');
+};
+
 window.calcDistanceMeters = function (lat1, lon1, lat2, lon2) {
   const R = 6371000;
   const toRad = d => (d * Math.PI) / 180;
@@ -423,9 +453,8 @@ window.detectStoresByGps = function (context) {
 
       try {
         const overpassQuery = `[out:json][timeout:6];(node["shop"](around:3500,${uLat},${uLng});way["shop"](around:3500,${uLat},${uLng});node["amenity"~"restaurant|cafe"](around:2500,${uLat},${uLng}););out center 15;`;
-        const ovRes = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(overpassQuery)}`);
-        if (ovRes.ok) {
-          const ovData = await ovRes.json();
+        const ovData = await window.overpassFetch(overpassQuery);
+        if (ovData) {
           osmShops = (ovData.elements || []).map(el => {
             const tags = el.tags || {};
             const sLat = el.lat || (el.center && el.center.lat) || uLat;

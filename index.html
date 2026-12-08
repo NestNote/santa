@@ -1711,6 +1711,10 @@
               </button>
             </div>
 
+            <button type="button" onclick="openStoreMap('onb')" class="mt-1.5 w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#009FE3] hover:bg-[#0089c4] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-map-location-dot"></i>
+              <span>Выбрать магазин на карте</span>
+            </button>
             <div id="onbGpsNearestBox" class="hidden mt-1.5 p-2 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1 max-h-36 overflow-y-auto"></div>
             <div id="onbStoreSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 max-h-44 overflow-y-auto bg-white rounded-2xl shadow-xl border border-slate-100 z-50 divide-y divide-slate-100"></div>
           </div>
@@ -1836,6 +1840,10 @@
 
         <!-- GPS & Map Search Buttons (GPS + Яндекс Карты + Google Карты) -->
         <div class="space-y-1.5">
+          <button type="button" onclick="openStoreMap('switcher')" class="w-full min-h-[48px] py-3 px-3 rounded-xl bg-[#009FE3] hover:bg-[#0089c4] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+            <i class="fa-solid fa-map-location-dot"></i>
+            <span>Выбрать магазин на карте</span>
+          </button>
           <button type="button" onclick="detectStoresByGps('switcher')" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
             <i class="fa-solid fa-location-crosshairs"></i>
             <span>Найти ближайшие магазины по реальному GPS телефона</span>
@@ -2295,6 +2303,7 @@
   <script src="./belarus-stores.js"></script>
   <script src="./brand-data.js"></script>
   <script src="./app-media-stores.js"></script>
+  <script src="./app-store-map.js"></script>
   <script src="./app-camera-voice.js"></script>
   <script src="./app-ai-agents.js"></script>
   <script src="./app-core.js"></script>
