@@ -384,12 +384,11 @@
           <!-- CONTAINER FOR GLOBAL SEARCH RESULTS (SHOWN ONLY WHEN SEARCHING) -->
           <div id="globalSearchResultsContainer" class="hidden space-y-2"></div>
 
-          <div class="px-1 flex items-center justify-between">
-            <span class="text-[14px] font-extrabold text-slate-800">Или выберите, где проблема</span>
-            <span class="text-[12px] font-semibold text-slate-400">5 разделов</span>
-          </div>
-
-          <!-- 5 Вкладок брендов с переходом на страницу сигналов -->
+          <!-- Division list: no longer shown on the home screen (the "Сообщить о проблеме" picker
+               offers the same choice). Kept in the DOM because the picker copies its buttons from
+               here and app-core.js styles #brandBtn-* by id. Search toggles #brandTabsGrid itself,
+               so the wrapper below is what keeps it hidden. -->
+          <div id="homeDivisionList" class="hidden" aria-hidden="true">
           <div class="space-y-2.5" id="brandTabsGrid">
             <!-- 1. Санта Ритейл -->
             <button onclick="openBrandClaimsPage('santa')" id="brandBtn-santa" class="brand-tab-btn w-full p-3.5 rounded-[24px] bg-white text-left transition-all duration-200 flex items-center justify-between gap-3 text-slate-900 border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-sky-200 active:scale-[0.99] group">
@@ -475,7 +474,7 @@
                 <div class="overflow-hidden min-w-0 flex-1">
                   <div class="flex items-center gap-1.5">
                     <span class="font-black text-sm tracking-tight text-slate-900 truncate">Санта Отели</span>
-                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-800">Отели</span>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-800">Отели</span>
                   </div>
                   <div class="text-[11px] text-slate-500 font-medium truncate mt-0.5">Отель Молодежная, сервис, чистота номеров</div>
                 </div>
@@ -485,6 +484,7 @@
               </div>
             </button>
           </div>
+          </div><!-- /homeDivisionList -->
         </div>
 
         <!-- ЭКРАН 2: СТРАНИЦА ВЫБОРА СИГНАЛА ВЫБРАННОГО БРЕНДА (ПЕРЕХОД) -->
