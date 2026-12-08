@@ -516,6 +516,14 @@
           <i class="fa-solid fa-arrow-left text-xs"></i><span>Главная</span>
         </button>
 
+        <!-- Наблюдателю миссии недоступны: объяснение вместо списка -->
+        <div id="missionsLockedPanel" class="hidden bg-white rounded-[24px] p-5 border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] text-center">
+          <div class="w-12 h-12 rounded-2xl bg-sky-50 text-[#009FE3] flex items-center justify-center mx-auto text-lg"><i class="fa-solid fa-lock"></i></div>
+          <h2 class="text-[17px] font-extrabold text-slate-900 mt-3">Миссии — для Спецагентов Санты</h2>
+          <p class="text-[13px] text-slate-500 mt-1.5 leading-snug">Миссия — это задание проверить конкретный магазин за дополнительные баллы. Сейчас у вас режим «Наблюдатель»: вы отправляете сигналы и проверяете товары.</p>
+          <button onclick="setSettingsRole('Спецагент Санты')" class="mt-4 w-full py-3 rounded-2xl text-white font-extrabold text-[13px] shadow-sm transition active:scale-[0.98]" style="background-color:#009FE3">Стать Спецагентом</button>
+          <button onclick="switchMainTab('home')" class="mt-2 w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[13px] transition">На главную</button>
+        </div>
         <!-- ЭКРАН 1: ВЫБОР УРОВНЯ СЛОЖНОСТИ МИССИЙ (РАЗГРУЖЕННЫЙ ХАБ) -->
         <div id="missionsRoleBanner" class="p-3 rounded-2xl bg-white shadow-xs border border-slate-100 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 overflow-hidden">
@@ -888,14 +896,14 @@
                   <span class="text-xs font-extrabold text-slate-900">👁️ Наблюдатель</span>
                   <i id="settingsRoleExpIcon" class="fa-solid fa-circle-check text-[#009FE3] text-xs"></i>
                 </div>
-                <p class="text-[10px] text-slate-500 mt-0.5">Сигналы и миссии. Красный лист — просмотр</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">Сигналы и сканер. Красный лист — просмотр</p>
               </button>
               <button type="button" onclick="setSettingsRole('Спецагент Санты')"  id="settingsRoleAgent" class="p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-extrabold text-slate-900">🕵️‍♂️ Спецагент Санты</span>
                   <i id="settingsRoleAgentIcon" class="fa-regular fa-circle text-slate-400 text-xs"></i>
                 </div>
-                <p class="text-[10px] text-slate-500 mt-0.5">Всё то же + добавление товаров в Красный лист</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">Всё то же + миссии и добавление в Красный лист</p>
               </button>
             </div>
           </div>
@@ -1707,7 +1715,7 @@
                 <span class="text-xs font-extrabold text-slate-900">👁️ Наблюдатель</span>
                 <i class="fa-solid fa-circle-check text-[#009FE3] text-xs" id="roleExplorerCheck"></i>
               </div>
-              <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Сигналы и миссии. Красный лист — просмотр</p>
+              <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Сигналы и сканер. Красный лист — просмотр</p>
             </button>
 
             <button type="button" onclick="selectOnboardingRole('Спецагент Санты')" id="roleCardAgent" class="p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50/70 text-left transition">
@@ -1715,7 +1723,7 @@
                 <span class="text-xs font-extrabold text-slate-900">🕵️‍♂️ Спецагент Санты</span>
                 <i class="fa-regular fa-circle text-slate-400 text-xs" id="roleAgentCheck"></i>
               </div>
-              <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Всё то же + добавление в Красный лист</p>
+              <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Всё то же + миссии и добавление в Красный лист</p>
             </button>
           </div>
 

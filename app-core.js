@@ -995,6 +995,7 @@ function updateAllUI() {
   if (navMissionsBtn) {
     navMissionsBtn.classList.remove('hidden');
   }
+  window.applyMissionsRoleLock();
 
   const navStopListBtn = document.getElementById('navBtn-stoplist');
   if (navStopListBtn) {
@@ -1498,6 +1499,7 @@ window.openScannedProductClaim = function (barcode, productName) {
 };
 
 window.openMissionReportModal = function (missionId) {
+  if (!window.requireAgentForMissions()) return;
   const activeFavStore = window.state.favoriteStore || window.state.currentStoreName || 'Ваша точка';
   if (missionId === 'fav_mission') {
     window.currentModalPayload = {
@@ -1943,7 +1945,35 @@ window.submitReport = function (isFakeTest) {
 };
 
 // --- МИССИИ: ПЕРЕХОД ПО СЛОЖНОСТИ, БРОНИРОВАНИЕ, ОТМЕНА МИССИИ И ДЕТАЛЬНОЕ ОПИСАНИЕ ---
+// Миссии — только для Спецагентов Санты. Наблюдатель видит вкладку,
+// но внутри — объяснение и кнопка смены режима.
+window.requireAgentForMissions = function () {
+  if (isSpecialAgentRole(window.state.userRole)) return true;
+  playSound('error');
+  showToast('Миссии — только для Спецагентов', 'Наблюдатель отправляет сигналы и проверяет товары. Сменить режим можно в Настройках.', 'error');
+  return false;
+};
+
+window.applyMissionsRoleLock = function () {
+  const isAgent = isSpecialAgentRole(window.state.userRole);
+  const locked = document.getElementById('missionsLockedPanel');
+  const banner = document.getElementById('missionsRoleBanner');
+  const hub = document.getElementById('missionsDifficultyHub');
+  const page = document.getElementById('missionsListPage');
+  if (locked) locked.classList.toggle('hidden', isAgent);
+  if (banner) banner.classList.toggle('hidden', !isAgent);
+  if (!isAgent) {
+    if (hub) hub.classList.add('hidden');
+    if (page) page.classList.add('hidden');
+  } else if (hub && page && hub.classList.contains('hidden') && page.classList.contains('hidden')) {
+    hub.classList.remove('hidden');
+  }
+  const navBtn = document.getElementById('navBtn-missions');
+  if (navBtn) navBtn.classList.toggle('opacity-50', !isAgent);
+};
+
 function openMissionsDifficultyPage(diffKey) {
+  if (!window.requireAgentForMissions()) return;
   window.state.missionFilter = diffKey || 'all';
   const hub = document.getElementById('missionsDifficultyHub');
   const page = document.getElementById('missionsListPage');
@@ -1991,6 +2021,7 @@ window.setMissionFilter = function (filterKey) {
 };
 
 window.bookMission = function (missionId) {
+  if (!window.requireAgentForMissions()) return;
   if (window.state.missionsBanned || (Number(window.state.falseStrikes) || 0) >= 3) {
     playSound('error');
     showToast('Доступ к миссиям ограничен', `У вас ${window.state.falseStrikes}/5 страйков (Доверие < 50%). Снимите страйки во вкладке «Рейтинг» или сдайте честные сигналы.`, 'error');
@@ -2064,6 +2095,7 @@ window.selectMissionModalBrand = function (brandName) {
 };
 
 window.openCreateMissionModal = function () {
+  if (!window.requireAgentForMissions()) return;
   document.getElementById('newMissionStoreInput').value = window.state.currentStoreName || window.state.favoriteStore || '';
   document.getElementById('newMissionTitleInput').value = '';
   const activeCfg = window.BRAND_CONFIG[window.state.activeBrand] || window.BRAND_CONFIG.santa;
@@ -2125,6 +2157,7 @@ window.saveCustomMission = function () {
 };
 
 function renderMissionsTab() {
+  window.applyMissionsRoleLock();
   // Обновляем счетчики на 3 карточках сложности
   const allMissions = window.state.missions || [];
   const cSimple = allMissions.filter(m => m.difficulty === 'simple').length;
@@ -2782,8 +2815,8 @@ window.setSettingsRole = function (roleName) {
   showToast(
     `Режим: ${normalized}`,
     normalized === 'Наблюдатель'
-      ? 'Сигналы, сканер и миссии. Красный лист — только просмотр.'
-      : 'Теперь можно добавлять товары в Красный лист.',
+      ? 'Сигналы и сканер. Миссии и добавление в Красный лист — у Спецагентов.'
+      : 'Теперь доступны миссии и добавление товаров в Красный лист.',
     'info'
   );
 };
@@ -2986,7 +3019,7 @@ window.toggleUserRoleQuick = function () {
   syncWithServer({});
   updateAllUI();
   playSound('success');
-  showToast(`Режим: ${window.state.userRole}`, 'Все баллы идут в единый зачет гонки за iPhone!', 'info');
+  showToast(`Режим: ${window.state.userRole}`, isSpecialAgentRole(window.state.userRole) ? 'Доступны миссии и добавление в Красный лист.' : 'Сигналы и сканер. Миссии — у Спецагентов.', 'info');
 };
 
 const DIVISION_HEX_MAP = {
