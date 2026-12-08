@@ -2279,7 +2279,7 @@ window.selectStopModalBrand = function (brandName) {
 
 window.openAddStopListModal = function (prefillBarcode = '', prefillProduct = '', prefillBrand = '') {
   if (!isSpecialAgentRole(window.state.userRole)) {
-    showToast('Доступно только Спецагентам Санты', 'Вкладка «Красный лист» доступна только для роли Спецагент Санты.', 'error');
+    showToast('Доступно только Спецагентам Санты', 'Смотреть Красный лист могут все, а добавлять товары — только Спецагенты. Сменить режим можно в Настройках.', 'error');
     return;
   }
   document.getElementById('stopBarcodeInput').value = prefillBarcode || '';
@@ -2733,8 +2733,8 @@ window.setSettingsRole = function (roleName) {
   showToast(
     `Режим: ${normalized}`,
     normalized === 'Наблюдатель'
-      ? 'Сигналы без лимитов (Миссии и Красный лист скрыты).'
-      : 'Открыты вкладки эксклюзивных Миссий и Красного листа!',
+      ? 'Сигналы, сканер и миссии. Красный лист — только просмотр.'
+      : 'Теперь можно добавлять товары в Красный лист.',
     'info'
   );
 };
