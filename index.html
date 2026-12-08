@@ -236,7 +236,7 @@
                 <span>Текущий магазин</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               </div>
-              <div id="headerActiveStoreName" class="text-xs font-black text-slate-800 truncate mt-0.5">Санта • Минск, пр. Победителей, 9</div>
+              <div id="headerActiveStoreName" class="text-xs font-black text-slate-800 truncate mt-0.5">Магазин не выбран — нажмите «Сменить»</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0 text-[#009FE3]">
@@ -1814,8 +1814,8 @@
       <div class="bg-white rounded-t-3xl max-h-[90%] flex flex-col overflow-hidden shadow-2xl animate-slideDown p-4 space-y-2.5 text-xs">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
           <div>
-            <span class="text-[10px] font-black uppercase tracking-wider text-blue-600">Все магазины Беларуси (Города + Деревни + Сельмаги)</span>
-            <h3 class="text-sm font-black text-slate-900">Выберите магазин или найдите по GPS</h3>
+            <span class="text-[10px] font-black uppercase tracking-wider text-blue-600">292 магазина «Санта» по всей Беларуси</span>
+            <h3 class="text-sm font-black text-slate-900">В каком магазине вы сейчас?</h3>
           </div>
           <button onclick="closeStoreSwitcherModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
@@ -1846,7 +1846,7 @@
         <!-- Region & Rural Filter Pills -->
         <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
           <button type="button" onclick="setStoreRegionFilter('all', 'switcher')" data-reg="all" class="region-filter-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-blue-600 text-white shadow-sm transition">Вся РБ</button>
-          <button type="button" onclick="setStoreRegionFilter('rural', 'switcher')" data-reg="rural" class="region-filter-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">🏡 Деревни / Агрогородки / Райпо</button>
+          <button type="button" onclick="setStoreRegionFilter('rural', 'switcher')" data-reg="rural" class="region-filter-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">🏡 Агрогородки и посёлки</button>
           <button type="button" onclick="setStoreRegionFilter('Брестская', 'switcher')" data-reg="Брестская" class="region-filter-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Брестская</button>
           <button type="button" onclick="setStoreRegionFilter('Минская', 'switcher')" data-reg="Минская" class="region-filter-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Минская</button>
           <button type="button" onclick="setStoreRegionFilter('Гродненская', 'switcher')" data-reg="Гродненская" class="region-filter-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Гродненская</button>

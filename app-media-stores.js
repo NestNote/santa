@@ -180,7 +180,7 @@ window.handleStoreAutocomplete = function (context, rawValue) {
   let matched = pool.filter(s => {
     if (! isOnb && regFilter !== 'all') {
       if (regFilter === 'rural') {
-        const isRural = s.name.includes('аг.') || s.name.includes('д.') || s.name.includes('г.п.') || s.name.includes('Сельмаг') || s.name.includes('Родны Кут');
+        const isRural = s.name.includes('аг.') || s.name.includes('д.') || s.name.includes('г.п.') || s.name.includes('р.п.') || s.name.includes('Сельмаг') || s.name.includes('Родны Кут');
         if (!isRural) return false;
       } else if (s.region !== regFilter) {
         return false;
@@ -217,34 +217,17 @@ window.handleStoreAutocomplete = function (context, rawValue) {
           const isPlace = item.class === 'place' || item.type === 'village' || item.type === 'hamlet' || item.type === 'town' || item.type === 'administrative';
 
           if (isPlace) {
-            // Если найдена реальная деревня/агрогородок/поселок в OSM — сразу предлагаем магазины в этом населенном пункте!
+            // Найден населённый пункт. Конкретных магазинов в нём не придумываем:
+            // предлагаем отметить «магазин в этом месте», точный адрес пользователь уточнит сам.
             const locLabel = `${rawName}${addr.county ? ' (' + addr.county + ')' : ''}`;
-            osmItems.push(
-              {
-                chain: 'Родны Кут / Сельмаг',
-                badge: 'bg-red-100 text-red-800',
-                city: settlement,
-                name: `Магазин «Родны Кут» / Сельмаг Райпо, ${locLabel}`,
-                lat: parseFloat(item.lat),
-                lng: parseFloat(item.lon)
-              },
-              {
-                chain: 'Санта / Продукты',
-                badge: 'bg-sky-100 text-sky-800',
-                city: settlement,
-                name: `Магазин «Санта» / Продукты, ${locLabel}`,
-                lat: parseFloat(item.lat),
-                lng: parseFloat(item.lon)
-              },
-              {
-                chain: 'Евроопт / Копеечка',
-                badge: 'bg-lime-100 text-lime-800',
-                city: settlement,
-                name: `Евроопт / Копеечка, ${locLabel}`,
-                lat: parseFloat(item.lat),
-                lng: parseFloat(item.lon)
-              }
-            );
+            osmItems.push({
+              chain: 'Населённый пункт',
+              badge: 'bg-slate-200 text-slate-700',
+              city: settlement,
+              name: `Магазин, ${locLabel}`,
+              lat: parseFloat(item.lat),
+              lng: parseFloat(item.lon)
+            });
           } else {
             osmItems.push({
               chain: item.class === 'shop' ? 'Магазин РБ (OSM)' : 'Адрес РБ',
@@ -299,7 +282,7 @@ window.renderStoreSuggestionItems = function (context, localList, query, osmList
         <div class="overflow-hidden">
           <div class="flex items-center gap-1.5">
             <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${s.badge || 'bg-slate-200 text-slate-800'}">${s.chain}</span>
-            <span class="text-[10px] font-semibold text-slate-400">${s.city || 'РБ'}</span>
+            <span class="text-[10px] font-semibold text-slate-400">${s.city || 'РБ'}${s.hours ? ' • ' + s.hours : ''}</span>
           </div>
           <div class="text-xs font-semibold text-slate-800 truncate mt-0.5">
             ${highlightMatch(s.name, query)}

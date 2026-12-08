@@ -872,7 +872,7 @@ function applySharedDbToLocal(db) {
 function updateAllUI() {
   const displayName = window.state.userName || 'Сотрудник';
   const displayDiv = window.state.userDivision || 'Холдинг Санта';
-  const activeStore = window.state.currentStoreName || window.state.favoriteStore || 'Санта • Минск, пр. Победителей, 9';
+  const activeStore = window.state.currentStoreName || window.state.favoriteStore || 'Магазин не выбран — нажмите «Сменить»';
 
   const headerStoreEl = document.getElementById('headerActiveStoreName');
   if (headerStoreEl) headerStoreEl.textContent = activeStore;
