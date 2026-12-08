@@ -2141,14 +2141,14 @@ function renderMissionsTab() {
 
   const favBox = document.getElementById('favoriteStoreMissionBox');
   if (!favBox) return;
-  const favStoreLabel = window.state.favoriteStore || window.state.currentStoreName || 'Магазин не выбран (укажите в настройках)';
+  const favStoreLabel = window.state.favoriteStore || window.state.currentStoreName || 'Магазин не выбран — нажмите «Сменить»';
   let favActionsHtml = '';
 
   if (window.state.favMissionStatus === 'available') {
     favActionsHtml = `
       <button onclick="bookMission('fav_mission')" class="mt-3 w-full py-2.5 px-3 rounded-xl bg-white text-slate-900 font-extrabold text-xs shadow flex items-center justify-center gap-2 hover:bg-slate-50 transition active:scale-[0.99]">
         <i class="fa-solid fa-lock text-[#009FE3]"></i>
-        <span>Забронировать квест (+2 балла)</span>
+        <span>Взять задание (+2 балла)</span>
       </button>
     `;
   } else if (window.state.favMissionStatus === 'booked') {

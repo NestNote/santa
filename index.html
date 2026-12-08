@@ -521,6 +521,9 @@
       <!-- TAB 2: 🎯 ЭКСКЛЮЗИВНЫЕ МИССИИ (ЭКРАН 1: СЛОЖНОСТЬ -> ЭКРАН 2: СПИСОК)-->
       <!-- =================================================================== -->
       <section id="tab-missions" class="relative hidden p-4 space-y-3.5">
+        <button onclick="switchMainTab('home')" class="flex items-center gap-1.5 text-[13px] font-bold text-[#009FE3] py-0.5">
+          <i class="fa-solid fa-arrow-left text-xs"></i><span>Главная</span>
+        </button>
 
         <!-- ЭКРАН 1: ВЫБОР УРОВНЯ СЛОЖНОСТИ МИССИЙ (РАЗГРУЖЕННЫЙ ХАБ) -->
         <div id="missionsRoleBanner" class="p-3 rounded-2xl bg-white shadow-xs border border-slate-100 flex items-center justify-between gap-3">
@@ -541,9 +544,9 @@
         <div id="missionsDifficultyHub" class="space-y-3.5">
           <div class="bg-white p-3.5 rounded-[24px] shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3">
             <div>
-              <div class="text-[10px] font-bold text-[#009FE3] uppercase tracking-wider">1 задание = 1 человек</div>
-              <h2 class="text-sm font-extrabold text-slate-900 mt-0.5">Эксклюзивные миссии</h2>
-              <p class="text-[11px] text-slate-400">Бронь закрепляется за вами, можно отменить в 1 клик</p>
+              <div class="text-[10px] font-bold text-[#009FE3] uppercase tracking-wider">Задания за баллы</div>
+              <h2 class="text-sm font-extrabold text-slate-900 mt-0.5">Миссии</h2>
+              <p class="text-[11px] text-slate-500 leading-snug">Взяли задание — оно только ваше. Передумали — отмените.</p>
             </div>
             <button onclick="openCreateMissionModal()" class="shrink-0 px-3 py-2 rounded-2xl bg-[#009FE3] hover:bg-[#0088c6] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95">
               <i class="fa-solid fa-plus text-[10px]"></i>
@@ -555,7 +558,7 @@
           <div id="favoriteStoreMissionBox" class="p-3.5 rounded-[24px] bg-gradient-to-br from-[#009FE3] to-[#003865] text-white shadow-md"></div>
 
           <div class="px-1 flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-700">Выберите сложность миссии</span>
+            <span class="text-xs font-extrabold text-slate-700">Выберите сложность</span>
             <span class="text-[11px] font-semibold text-slate-400" id="missionsTotalCountHint">3 уровня</span>
           </div>
 
@@ -622,7 +625,7 @@
             <button onclick="openMissionsDifficultyPage('all')" class="w-full py-3 px-4 rounded-[20px] bg-slate-200/70 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-between transition active:scale-[0.99]">
               <span class="flex items-center gap-2">
                 <i class="fa-solid fa-list-check text-[#009FE3]"></i>
-                <span>Все миссии и мои активные брони</span>
+                <span>Все миссии и взятые мной</span>
               </span>
               <span id="diffCount-all" class="px-2 py-0.5 rounded-full bg-white text-slate-700 text-[10px] font-extrabold shadow-sm">6</span>
             </button>
@@ -1884,8 +1887,8 @@
       <div class="app-modal-dialog w-full max-w-md bg-white rounded-3xl p-4 space-y-3 shadow-2xl text-xs">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
           <div>
-            <span class="text-[10px] font-black uppercase text-rose-600">Красный лист (Стоп-партия)</span>
-            <h3 class="text-sm font-black text-slate-900">Внести партию на блокировку</h3>
+            <span class="text-[10px] font-black uppercase text-rose-600">Красный лист</span>
+            <h3 class="text-sm font-black text-slate-900">Добавить товар с браком</h3>
           </div>
           <button onclick="closeAddStopListModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
@@ -1894,7 +1897,7 @@
 
         <div class="space-y-2.5">
           <div>
-            <label class="font-bold text-slate-600 block mb-1.5">Выберите подразделение (в фирменном цвете):</label>
+            <label class="font-bold text-slate-600 block mb-1.5">Чей это товар</label>
             <input type="hidden" id="stopBrandSelect" value="Санта Бремор" />
             <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5" id="stopModalBrandTabs">
               <button type="button" onclick="selectStopModalBrand('Санта Бремор')" data-stop-brand="Санта Бремор" style="background-color: #003865;" class="stop-brand-tab py-2 px-2 rounded-xl text-white font-extrabold text-[10px] text-center truncate transition shadow-sm ring-2 ring-slate-900">
@@ -1915,27 +1918,27 @@
             </div>
           </div>
           <div>
-            <label class="font-bold text-slate-600 block mb-1">Наименование товара:</label>
-            <input type="text" id="stopProductInput" placeholder="Напр.: Форель слабосоленая 200г / Йогурт Teos" class="w-full p-2 rounded-xl border border-slate-200 font-semibold" />
+            <label class="font-bold text-slate-600 block mb-1">Название товара</label>
+            <input type="text" id="stopProductInput" placeholder="Например: форель слабосолёная 200 г" class="w-full p-2 rounded-xl border border-slate-200 font-semibold" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="font-bold text-slate-600 block mb-1">Номер партии и дата:</label>
-              <input type="text" id="stopBatchInput" placeholder="Партия №... от ..." class="w-full p-2 rounded-xl border border-slate-200 font-semibold" />
+              <label class="font-bold text-slate-600 block mb-1">Партия и дата</label>
+              <input type="text" id="stopBatchInput" placeholder="С упаковки" class="w-full p-2 rounded-xl border border-slate-200 font-semibold" />
             </div>
             <div>
-              <label class="font-bold text-slate-600 block mb-1">Штрихкод (EAN):</label>
-              <input type="text" id="stopBarcodeInput" placeholder="481..." class="w-full p-2 rounded-xl border border-slate-200 font-mono" />
+              <label class="font-bold text-slate-600 block mb-1">Штрихкод</label>
+              <input type="text" id="stopBarcodeInput" placeholder="Цифры под полосками" class="w-full p-2 rounded-xl border border-slate-200 font-mono" />
             </div>
           </div>
           <div>
-            <label class="font-bold text-slate-600 block mb-1">Причина внесения в Красный лист:</label>
-            <textarea id="stopReasonInput" rows="2" placeholder="Опишите причину (разгерметизация, вздутие, нарушен терморежим)..." class="w-full p-2 rounded-xl border border-slate-200"></textarea>
+            <label class="font-bold text-slate-600 block mb-1">Что с товаром</label>
+            <textarea id="stopReasonInput" rows="2" placeholder="Например: вздулась упаковка, истёк срок" class="w-full p-2 rounded-xl border border-slate-200"></textarea>
           </div>
         </div>
 
         <button onclick="saveNewStopListItem()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black uppercase tracking-wide shadow-lg transition">
-          Опубликовать в Красный лист (+5 б. за перехват)
+          Добавить в Красный лист
         </button>
       </div>
     </div>
@@ -1947,8 +1950,8 @@
       <div class="app-modal-dialog w-full max-w-md bg-white rounded-3xl p-4 space-y-3 shadow-2xl text-xs">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
           <div>
-            <span class="text-[10px] font-black uppercase text-blue-600">Новое спецзадание</span>
-            <h3 class="text-sm font-black text-slate-900">Создать миссию для проверки</h3>
+            <span class="text-[10px] font-black uppercase text-blue-600">Новая миссия</span>
+            <h3 class="text-sm font-black text-slate-900">Что нужно проверить и где</h3>
           </div>
           <button onclick="closeCreateMissionModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
@@ -1957,7 +1960,7 @@
 
         <div class="space-y-2.5">
           <div>
-            <label class="font-bold text-slate-600 block mb-1.5">Направление (в фирменном цвете):</label>
+            <label class="font-bold text-slate-600 block mb-1.5">Чья продукция</label>
             <input type="hidden" id="newMissionBrandSelect" value="Санта Ритейл" />
             <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5" id="missionModalBrandTabs">
               <button type="button" onclick="selectMissionModalBrand('Санта Ритейл')" data-mission-brand="Санта Ритейл" style="background-color: #009FE3;" class="mission-brand-tab py-2 px-2 rounded-xl text-white font-extrabold text-[10px] text-center truncate transition shadow-sm ring-2 ring-slate-900">
@@ -1978,7 +1981,7 @@
             </div>
           </div>
           <div>
-            <label class="font-bold text-slate-600 block mb-1">Сложность и баллы:</label>
+            <label class="font-bold text-slate-600 block mb-1">Сложность и баллы</label>
             <select id="newMissionDiffSelect" class="w-full p-2 rounded-xl border border-slate-200 font-bold">
               <option value="simple">🟢 Простая (+2 б.)</option>
               <option value="medium" selected>🟡 Средняя (+3 б.)</option>
@@ -1986,12 +1989,12 @@
             </select>
           </div>
           <div>
-            <label class="font-bold text-slate-600 block mb-1">Магазин / Населенный пункт:</label>
-            <input type="text" id="newMissionStoreInput" placeholder="Напр.: Санта, г. Брест или Сельмаг, аг. Ольшаны" class="w-full p-2 rounded-xl border border-slate-200 font-semibold" />
+            <label class="font-bold text-slate-600 block mb-1">Магазин</label>
+            <input type="text" id="newMissionStoreInput" placeholder="Например: Санта Супер, Брест, ул. Гоголя, 85В" class="w-full p-2 rounded-xl border border-slate-200 font-semibold" />
           </div>
           <div>
-            <label class="font-bold text-slate-600 block mb-1">Что нужно проверить:</label>
-            <textarea id="newMissionTitleInput" rows="2" placeholder="Опишите цель проверки..." class="w-full p-2 rounded-xl border border-slate-200"></textarea>
+            <label class="font-bold text-slate-600 block mb-1">Что нужно проверить</label>
+            <textarea id="newMissionTitleInput" rows="2" placeholder="Например: есть ли ценники на сырах" class="w-full p-2 rounded-xl border border-slate-200"></textarea>
           </div>
         </div>
 
