@@ -153,12 +153,14 @@ window.syncOfflineQueue = async function () {
   const remaining = [];
 
   for (const item of q) {
-    try {
-      await window.syncWithServer({ newReport: item.report, missionUpdate: item.missionSync });
-      synced++;
-    } catch (e) {
+    const r = await window.syncWithServer({ newReport: item.report, missionUpdate: item.missionSync });
+    if (r && (r.offline || r.notLoggedIn)) {
       remaining.push(item);
+      continue;
     }
+    synced++;
+    const entry = (window.state.history || []).find(h => h.id === item.id);
+    if (entry) window.handleServerReportResult(entry, r);
   }
 
   saveOfflineQueue(remaining);
@@ -453,6 +455,8 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       const merged = Object.assign(createZeroDefaultState(), parsed);
+      // Пароль раньше хранился на телефоне открытым текстом — больше не храним
+      merged.userPassword = '';
       // Обновляем устаревшее название «Хардкорная миссия» -> «Сложная миссия» и обогащаем деталями из CLEAN_DEFAULT_MISSIONS
       if (Array.isArray(merged.missions)) {
         const defaultsMap = {};
@@ -535,74 +539,61 @@ function closeLightResetModal() {
   window.smoothCloseModal('lightResetModal');
 };
 
-window.confirmQuickZeroReset = function (openProfileAfter) {
+window.confirmQuickZeroReset = async function (openProfileAfter) {
   closeLightResetModal();
-  const prevName = window.state.userName || 'Сотрудник';
-  const prevPhone = window.state.userPhone || '';
-  const prevEmail = window.state.userEmail || '';
-  const prevPass = window.state.userPassword || '';
-  const prevDiv = window.state.userDivision || 'Санта Ритейл';
-  const prevRole = window.state.userRole || 'Наблюдатель';
-  const prevStore = window.state.favoriteStore || window.state.currentStoreName || '';
-  const prevSettings = window.state.settings ? { ...window.state.settings } : undefined;
 
+  if (!openProfileAfter) {
+    // «Сбросить до 0»: обнуляем только свои баллы, страйки и историю — на сервере и на телефоне.
+    // Красный лист и миссии общие для всех, их сброс одного сотрудника не трогает.
+    if (window.hasServerAccount()) {
+      const r = await window.apiRequest('POST', '/api/me/reset-score');
+      if (!r.ok) {
+        playSound('error');
+        showToast('Не удалось сбросить', r.error, 'error');
+        return;
+      }
+      window.applyServerMe(r.me);
+    } else {
+      window.state.points = 0;
+      window.state.falseStrikes = 0;
+      window.state.legitStreak = 0;
+      window.state.hardMissionsDone = 0;
+    }
+    window.state.history = [];
+    window.state.dailyStoreReports = 0;
+    window.state.favMissionStatus = 'available';
+    saveState();
+    window.pollServerState();
+    updateAllUI();
+    playSound('success');
+    showToast('Сброшено до 0', 'Ваши баллы, страйки и история обнулены.', 'success');
+    return;
+  }
+
+  // «Забыли пароль?»: выходим из аккаунта на этом телефоне и открываем регистрацию
+  const prevSettings = window.state.settings ? { ...window.state.settings } : undefined;
+  setAuthToken('');
   try {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem('santa_radar_v2_clean_state');
+    localStorage.removeItem('santa_session_logged_in');
   } catch (e) {}
-
   window.state = createZeroDefaultState();
   if (prevSettings) window.state.settings = prevSettings;
-
-  if (!openProfileAfter) {
-    // Оставляем текущий профиль и пароль активными, обнуляя все баллы, историю, миссии и красные листы
-    window.state.onboarded = true;
-    window.state.userName = prevName;
-    window.state.userPhone = prevPhone;
-    window.state.userEmail = prevEmail;
-    window.state.userPassword = prevPass;
-    window.state.userDivision = prevDiv;
-    window.state.userRole = prevRole;
-    window.state.favoriteStore = prevStore;
-    window.state.currentStoreName = prevStore;
-  } else {
-    // Полный сброс профиля и пароля для новой регистрации
-    window.state.onboarded = false;
-    window.state.userPassword = '';
-    window.isSessionAuthenticated = false;
-  }
-
+  window.isSessionAuthenticated = false;
   saveState();
-
-  if (mqttClient && mqttClient.connected) {
-    try {
-      mqttClient.publish(MQTT_TOPIC, JSON.stringify({
-        senderId: window.state.userId,
-        resetTimestamp: Date.now(),
-        participants: window.state.participants || {},
-        stopList: [],
-        customStores: [],
-        customMissions: [],
-        missionLocks: {}
-      }), { qos: 0, retain: true });
-    } catch (e) {}
-  }
-
-  syncWithServer({ action: 'reset_all' });
   closeRecallBanner();
   closeStoreSwitcherModal();
   selectBrand('santa');
   switchMainTab('home');
   updateAllUI();
-  playSound('success');
-
-  if (openProfileAfter) {
-    openOnboardingModal();
-  } else {
-    showToast('Сброшено до 0', 'Баллы, история, миссии и Красные листы обнулены.', 'success');
-  }
+  openOnboardingModal();
+  showToast(
+    'Восстановление пароля',
+    'Сбросить пароль старого аккаунта сможет администратор. Пока можно зарегистрироваться заново с другим телефоном или e-mail.',
+    'info'
+  );
 };
-
 // --- ПОЛНОЕ БЕЗВОЗВРАТНОЕ УДАЛЕНИЕ ПРОФИЛЯ СОТРУДНИКА ---
 window.openDeleteProfileModal = function () {
   const modal = document.getElementById('deleteProfileConfirmModal');
@@ -621,49 +612,36 @@ function closeDeleteProfileModal() {
   window.smoothCloseModal('deleteProfileConfirmModal');
 };
 
-window.confirmDeleteUserProfileCompletely = function () {
+window.confirmDeleteUserProfileCompletely = async function () {
   closeDeleteProfileModal();
   closeLightResetModal();
 
-  const deletedUserId = window.state.userId;
-  const remainingParticipants = { ...(window.state.participants || {}) };
-  if (deletedUserId && remainingParticipants[deletedUserId]) {
-    delete remainingParticipants[deletedUserId];
+  // Сначала удаляем аккаунт на сервере: иначе он останется в рейтинге
+  if (window.hasServerAccount()) {
+    const r = await window.apiRequest('DELETE', '/api/me');
+    if (!r.ok && r.status !== 401) {
+      playSound('error');
+      showToast('Профиль не удалён', r.error, 'error');
+      return;
+    }
   }
+  setAuthToken('');
 
   // Полная очистка всех ключей хранилища
   try {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem('santa_radar_v2_clean_state');
+    localStorage.removeItem('santa_session_logged_in');
   } catch (e) {}
 
-  // Создаем абсолютно чистый профиль с новым ID и пустыми персональными данными
+  // Создаем абсолютно чистый профиль с пустыми персональными данными
   window.state = createZeroDefaultState();
-  window.state.participants = remainingParticipants;
   window.state.onboarded = false;
-  window.state.userName = '';
-  window.state.userPhone = '';
-  window.state.userEmail = '';
-  window.state.userPassword = '';
   window.state.faceIdEnabled = false;
   window.isSessionAuthenticated = false;
   window.isEditingProfileMode = false;
-
   saveState();
 
-  // Оповещаем облачный канал MQTT и локальный сервер об удалении участника из рейтинга
-  if (mqttClient && mqttClient.connected) {
-    try {
-      mqttClient.publish(MQTT_TOPIC, JSON.stringify({
-        senderId: window.state.userId,
-        deletedUserId,
-        updatedAt: Date.now(),
-        participants: remainingParticipants
-      }), { qos: 0, retain: true });
-    } catch (e) {}
-  }
-
-  syncWithServer({ action: 'delete_user', deletedUserId });
   closeRecallBanner();
   closeStoreSwitcherModal();
   selectBrand('santa');
@@ -674,67 +652,21 @@ window.confirmDeleteUserProfileCompletely = function () {
   // Открываем стартовое окно сразу на чистой вкладке «Регистрация»
   openOnboardingModal(false);
   switchAuthModalTab('register');
-  showToast('🗑️ Профиль полностью удалён', 'Все персональные данные, пароль и баллы стерты с устройства и из рейтинга.', 'info');
+  showToast('🗑️ Профиль полностью удалён', 'Аккаунт, баллы и личные данные удалены с сервера и с этого телефона.', 'info');
 };
-
-// --- СИНХРОНИЗАЦИЯ МЕЖДУ ТЕЛЕФОНАМИ (СЕРВЕР + ОБЛАЧНЫЙ LIVE-КАНАЛ WSS ДЛЯ СТАТИЧЕСКОГО ХОСТИНГА) ---
+// --- СИНХРОНИЗАЦИЯ С СЕРВЕРОМ ---
+// Аккаунт, баллы и страйки живут на сервере. Телефон присылает сигналы и
+// изменения, а в ответ получает свой счёт и общее состояние (рейтинг,
+// Красный лист, миссии). Раньше данные ещё рассылались через публичный
+// MQTT-брокер, где их мог прочитать и подменить любой; это отключено.
 window.serverMeta = { ips: [], port: 3000 };
-let mqttClient = null;
-const MQTT_TOPIC = 'santa_radar_rb_v3_sync_channel_2026/shared_state';
 
 function initCloudRealtimeSync() {
-  if (typeof mqtt === 'undefined') return;
-  try {
-    mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-      clientId: 'sr_' + Math.random().toString(16).slice(2, 10),
-      clean: true,
-      connectTimeout: 5000,
-      reconnectPeriod: 4000
-    });
-
-    mqttClient.on('connect', () => {
-      mqttClient.subscribe(MQTT_TOPIC, { qos: 0 });
-    });
-
-    mqttClient.on('message', (topic, message) => {
-      if (topic !== MQTT_TOPIC) return;
-      try {
-        const data = JSON.parse(message.toString());
-        if (!data) return;
-        if (data.resetTimestamp && data.resetTimestamp > (window.lastResetTs || 0)) {
-          window.lastResetTs = data.resetTimestamp;
-          return;
-        }
-        if (data.senderId === window.state.userId) return;
-        applySharedDbToLocal(data);
-      } catch (e) {}
-    });
-  } catch (e) {}
+  // Отключено: синхронизация идёт только через свой сервер (pollServerState каждые 4 с)
 }
 
 function broadcastCloudState() {
-  if (!mqttClient || !mqttClient.connected) return;
-  try {
-    const compactPayload = {
-      senderId: window.state.userId,
-      updatedAt: Date.now(),
-      participants: window.state.participants || {},
-      stopList: window.state.stopList || [],
-      customStores: (window.state.customStores || []).slice(0, 30),
-      customMissions: (window.state.missions || []).filter(m => String(m.id).startsWith('m_custom_')),
-      missionLocks: {}
-    };
-    (window.state.missions || []).forEach(m => {
-      if (m.status === 'booked' || m.status === 'completed') {
-        compactPayload.missionLocks[m.id] = {
-          status: m.status,
-          byUserId: window.state.userId,
-          byUserName: window.state.userName || 'Сотрудник'
-        };
-      }
-    });
-    mqttClient.publish(MQTT_TOPIC, JSON.stringify(compactPayload), { qos: 0, retain: true });
-  } catch (e) {}
+  // Отключено вместе с публичным MQTT-каналом
 }
 
 window.getBackendApiUrl = function () {
@@ -744,51 +676,143 @@ window.getBackendApiUrl = function () {
   return '';
 };
 
-window.syncWithServer = async function (extraPayload = {}) {
-  broadcastCloudState();
+// --- АККАУНТ НА СЕРВЕРЕ: ТОКЕН ВХОДА ---
+const AUTH_TOKEN_KEY = 'santa_auth_token';
+window.getAuthToken = function () {
+  try { return localStorage.getItem(AUTH_TOKEN_KEY) || ''; } catch (e) { return ''; }
+};
+function setAuthToken(token) {
   try {
-    const body = { ...extraPayload };
-    if (window.state.onboarded && window.state.userName) {
-      body.participant = {
-        id: window.state.userId,
-        name: window.state.userName,
-        division: window.state.userDivision || 'Холдинг Санта',
-        role: window.state.userRole || 'Наблюдатель',
-        favoriteStore: window.state.favoriteStore || '',
-        points: window.state.points,
-        strikes: window.state.falseStrikes,
-        hardMissions: window.state.hardMissionsDone || 0
-      };
-    }
-    const apiUrl = (window.getBackendApiUrl ? window.getBackendApiUrl() : '') + '/api/sync';
-    const res = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
+    if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
+    else localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch (e) {}
+}
+window.setAuthToken = setAuthToken;
+window.hasServerAccount = function () { return Boolean(window.getAuthToken()); };
+
+let sessionExpiredShown = false;
+function handleSessionExpired() {
+  setAuthToken('');
+  window.isSessionAuthenticated = false;
+  try { localStorage.removeItem('santa_session_logged_in'); } catch (e) {}
+  if (sessionExpiredShown) return;
+  sessionExpiredShown = true;
+  openOnboardingModal(false);
+  showToast('Нужно войти заново', 'Сессия закончилась — введите телефон или e-mail и пароль.', 'info');
+}
+
+// Запрос к API. Никогда не бросает исключение: возвращает { ok, status, error, offline, ...данные }
+window.apiRequest = async function (method, pathname, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = window.getAuthToken();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let res;
+  try {
+    res = await fetch(window.getBackendApiUrl() + pathname, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body)
     });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data && data.ok && data.db) {
-      applySharedDbToLocal(data.db);
-    }
   } catch (e) {
-    // Работает автономно или через облачный WSS-канал на статическом хостинге
+    return { ok: false, offline: true, status: 0, error: 'Нет связи с сервером. Проверьте интернет' };
   }
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (res.status === 401 && token && !pathname.startsWith('/api/auth/')) handleSessionExpired();
+  if (!res.ok || !data || data.ok === false) {
+    return { ok: false, status: res.status, error: (data && data.error) || 'Сервер не ответил', data };
+  }
+  return Object.assign({}, data, { ok: true, status: res.status });
+};
+
+// Применяем профиль и счёт, которые прислал сервер (он главный)
+window.applyServerMe = function (me) {
+  if (!me || !me.id) return false;
+  const s = window.state;
+  const before = JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone]);
+  if (s.userId !== me.id && s.participants && s.participants[s.userId]) delete s.participants[s.userId];
+  s.userId = me.id;
+  s.userName = me.name;
+  s.userPhone = me.phone || '';
+  s.userEmail = me.email || '';
+  s.userDivision = me.division;
+  s.userRole = me.role;
+  if (typeof me.favoriteStore === 'string') s.favoriteStore = me.favoriteStore;
+  s.points = me.points;
+  s.falseStrikes = me.strikes;
+  s.legitStreak = me.legitStreak || 0;
+  s.hardMissionsDone = me.hardMissions || 0;
+  s.claimTariffCut = Boolean(me.claimTariffCut);
+  s.missionsBanned = Boolean(me.missionsBanned);
+  s.accountQuarantined = Boolean(me.accountQuarantined);
+  s.isModerator = Boolean(me.isModerator);
+  s.onboarded = true;
+  s.serverAccount = true;
+  s.userPassword = ''; // пароль на телефоне больше не храним
+  sessionExpiredShown = false;
+  return before !== JSON.stringify([s.userId, s.points, s.falseStrikes, s.userRole, s.userName, s.hardMissionsDone]);
+};
+
+window.syncWithServer = async function (extraPayload = {}) {
+  if (!window.hasServerAccount()) {
+    return { ok: false, notLoggedIn: true, error: 'Войдите в аккаунт, чтобы сигналы засчитывались' };
+  }
+  const body = { ...extraPayload };
+  delete body.action; // «сбросить всё» и «удалить пользователя» — отдельные защищённые запросы
+  delete body.deletedUserId;
+  if (window.state.onboarded && window.state.userName) {
+    body.participant = {
+      name: window.state.userName,
+      division: window.state.userDivision || 'Холдинг Санта',
+      role: window.state.userRole || 'Наблюдатель',
+      favoriteStore: window.state.favoriteStore || ''
+    };
+  }
+  const r = await window.apiRequest('POST', '/api/sync', body);
+  if (r.ok) {
+    const meChanged = window.applyServerMe(r.me);
+    if (r.db) applySharedDbToLocal(r.db);
+    if (meChanged) { saveState(); updateAllUI(); }
+  } else if (!r.offline && !extraPayload.newReport && r.status !== 401) {
+    // Сервер не принял изменение (например, нет прав) — сообщаем и возвращаем данные с сервера
+    showToast('Сервер не принял изменение', r.error, 'error');
+    window.pollServerState();
+  }
+  return r;
+};
+
+// Ответ сервера на сигнал: точные баллы или причина отказа
+window.handleServerReportResult = function (entry, r) {
+  if (!entry || !r) return;
+  if (r.ok && r.reportResult) {
+    entry.points = r.reportResult.penalty ? -r.reportResult.penalty : r.reportResult.awarded;
+    entry.aiVision = r.reportResult.aiVision || entry.aiVision || null;
+    entry.serverConfirmed = true;
+  } else if (r.offline) {
+    if (typeof window.enqueueOfflineReport === 'function' && !getOfflineQueue().some(q => q.id === entry.id)) {
+      window.enqueueOfflineReport(entry, null);
+    }
+    return;
+  } else {
+    entry.status = 'rejected';
+    entry.points = 0;
+    entry.title = `[Не принято: ${r.error}] ${entry.title || ''}`;
+    showToast('Сигнал не принят сервером', r.error, 'error');
+    window.pollServerState();
+  }
+  saveState();
+  updateAllUI();
 };
 
 window.pollServerState = async function () {
-  try {
-    const apiUrl = (window.getBackendApiUrl ? window.getBackendApiUrl() : '') + '/api/state';
-    const res = await fetch(apiUrl);
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data && data.ok) {
-      if (data.serverIps) window.serverMeta = { ips: data.serverIps, port: data.port || 3000 };
-      if (data.db) applySharedDbToLocal(data.db);
-    }
-  } catch (e) {}
+  if (!window.hasServerAccount()) return;
+  const r = await window.apiRequest('GET', '/api/state');
+  if (!r.ok) return;
+  if (r.serverIps) window.serverMeta = { ips: r.serverIps, port: r.port || 3000 };
+  const meChanged = window.applyServerMe(r.me);
+  if (r.db) applySharedDbToLocal(r.db);
+  if (meChanged) { saveState(); updateAllUI(); }
 };
-
 function applySharedDbToLocal(db) {
   let changed = false;
 
@@ -798,14 +822,12 @@ function applySharedDbToLocal(db) {
     changed = true;
   }
 
-  // Синхронизируем участников рейтинга
+  // Участники рейтинга — ровно те, что на сервере (у сервера настоящие баллы)
   if (db.participants && typeof db.participants === 'object') {
-    const prevCount = Object.keys(window.state.participants || {}).length;
-    window.state.participants = { ...window.state.participants, ...db.participants };
-    if (db.deletedUserId && window.state.participants[db.deletedUserId]) {
-      delete window.state.participants[db.deletedUserId];
+    if (JSON.stringify(db.participants) !== JSON.stringify(window.state.participants || {})) {
+      window.state.participants = { ...db.participants };
+      changed = true;
     }
-    if (Object.keys(window.state.participants).length !== prevCount) changed = true;
   }
 
   // Синхронизируем Красные листы (Стоп-лист)
@@ -1842,7 +1864,7 @@ window.submitReport = function (isFakeTest) {
 
     window.state.history.unshift(fakeEntry);
     saveState();
-    syncWithServer({ newReport: fakeEntry });
+    syncWithServer({ newReport: fakeEntry }).then(r => window.handleServerReportResult(fakeEntry, r));
     closeReportModal();
     updateAllUI();
     showToast(toastTitle, msg, 'error');
@@ -1911,6 +1933,11 @@ window.submitReport = function (isFakeTest) {
     audio: window.capturedAudioDataUrl || null,
     points: pts,
     aiClarity: aiClarityScore,
+    // Для сервера: тип сигнала, миссия и id проверки фото (сервер возьмёт вердикт ИИ из своей записи)
+    signalType: window.currentModalPayload.type || 'claim',
+    missionId: window.currentModalPayload.missionId || null,
+    difficulty: window.currentModalPayload.difficulty || null,
+    visionId: (window.SIGNAL_AI && window.SIGNAL_AI.vision && window.SIGNAL_AI.vision.result && window.SIGNAL_AI.vision.result.visionId) || null,
     aiVision: (window.SIGNAL_AI && window.SIGNAL_AI.vision && window.SIGNAL_AI.vision.status !== 'pending')
       ? (window.SIGNAL_AI.vision.status === 'done'
         ? { checked: true, verdict: window.SIGNAL_AI.vision.result.verdict, confidence: window.SIGNAL_AI.vision.result.confidence, seen: window.SIGNAL_AI.vision.result.whatIsSeen, model: window.SIGNAL_AI.vision.result.model }
@@ -1939,7 +1966,7 @@ window.submitReport = function (isFakeTest) {
     return;
   }
 
-  syncWithServer({ newReport: newEntry, missionUpdate: missionSync });
+  syncWithServer({ newReport: newEntry, missionUpdate: missionSync }).then(r => window.handleServerReportResult(newEntry, r));
   closeReportModal();
   updateAllUI();
 
@@ -2551,7 +2578,7 @@ window.confirmRecallIntercept = function () {
   window.state.history.unshift(newEntry);
   closeRecallBanner();
   saveState();
-  syncWithServer({ newReport: newEntry });
+  syncWithServer({ newReport: newEntry }).then(r => window.handleServerReportResult(newEntry, r));
   updateAllUI();
   playSound('fanfare');
   showToast('🚨 Стоп-партия перехвачена (+5 баллов)!', `Снято с реализации: ${qty} шт. Ваш счет: ${window.state.points} б.`, 'gold');
@@ -2698,14 +2725,16 @@ function renderHistoryList() {
   }).join('');
 };
 
-window.resetStrikesDemo = function () {
-  window.state.falseStrikes = 0;
-  window.state.legitStreak = 0;
-  window.state.missionsBanned = false;
-  window.state.claimTariffCut = false;
-  window.state.accountQuarantined = false;
+window.resetStrikesDemo = async function () {
+  // Страйки хранит сервер: снять их может модератор (или кто угодно в демо-режиме)
+  const r = await window.apiRequest('POST', '/api/me/reset-strikes');
+  if (!r.ok) {
+    playSound('error');
+    showToast('Страйки не сняты', r.error, 'error');
+    return;
+  }
+  window.applyServerMe(r.me);
   saveState();
-  syncWithServer({});
   updateAllUI();
   playSound('success');
   showToast('Страйки и санкции сняты', 'Доверие 100%, полный тариф сигналов и доступ к миссиям восстановлены.', 'success');
@@ -3120,7 +3149,7 @@ window.switchAuthModalTab = function (tabMode) {
     }
     if (paneLogin) paneLogin.classList.add('hidden');
     if (titleEl) titleEl.textContent = window.isEditingProfileMode ? 'Профиль и смена пароля' : 'Регистрация сотрудника';
-    if (subEl) subEl.textContent = window.isEditingProfileMode ? 'Измените данные и нажмите «Сохранить»' : 'Займёт минуту. Обязательно только придумать пароль';
+    if (subEl) subEl.textContent = window.isEditingProfileMode ? 'Измените данные и нажмите «Сохранить»' : 'Займёт минуту. Нужны телефон или почта и пароль';
   }
 };
 
@@ -3142,12 +3171,14 @@ function openOnboardingModal(isEditMode) {
   const emailInp = document.getElementById('onbEmailInput');
   if (emailInp) emailInp.value = window.state.userEmail || '';
 
-  const hasSavedPassword = Boolean(window.state.onboarded && window.state.userPassword);
+  // Вкладку «Вход» показываем, если у сотрудника уже есть аккаунт на сервере
+  const hasSavedPassword = Boolean(window.state.serverAccount || window.hasServerAccount());
 
   const passInp = document.getElementById('onbPasswordInput');
   if (passInp) {
     passInp.type = 'password';
-    passInp.value = window.isEditingProfileMode ? (window.state.userPassword || '') : '';
+    passInp.value = '';
+    passInp.placeholder = window.isEditingProfileMode ? 'Новый пароль — оставьте пустым, чтобы не менять' : 'Придумайте пароль (от 4 символов)';
   }
   const eyeIcon = document.getElementById('onbPassEyeIcon');
   if (eyeIcon) eyeIcon.className = 'fa-regular fa-eye text-xs';
@@ -3251,26 +3282,43 @@ window.toggleLoginPasswordVisibility = function () {
   }
 };
 
-window.submitAuthLogin = function () {
+// Общий финал входа и регистрации: сохраняем токен и профиль с сервера
+function completeServerAuth(r) {
+  setAuthToken(r.token);
+  window.applyServerMe(r.me);
+  window.isSessionAuthenticated = true;
+  window.isEditingProfileMode = false;
+  try { localStorage.setItem('santa_session_logged_in', 'true'); } catch (e) {}
+  saveState();
+  window.pollServerState();
+}
+
+let authRequestInFlight = false;
+
+window.submitAuthLogin = async function () {
   window.activeAuthTab = 'login';
   clearOnbPasswordError();
+  if (authRequestInFlight) return;
 
-  if (!window.state.onboarded || !window.state.userPassword) {
-    showOnbPasswordError('На этом телефоне ещё нет аккаунта. Откройте вкладку «Регистрация».');
+  const identifier = (document.getElementById('loginIdentifierInput')?.value || '').trim();
+  const enteredPass = (document.getElementById('loginPasswordInput')?.value || '').trim();
+  if (!identifier) {
+    showOnbPasswordError('Введите телефон или e-mail, указанные при регистрации.');
     return;
   }
-
-  const enteredPass = (document.getElementById('loginPasswordInput')?.value || '').trim();
   if (!enteredPass) {
     showOnbPasswordError('Введите пароль.');
     return;
   }
 
-  if (enteredPass !== window.state.userPassword) {
-    showOnbPasswordError('Пароль не подходит. Проверьте раскладку и Caps Lock.');
+  authRequestInFlight = true;
+  const r = await window.apiRequest('POST', '/api/auth/login', { identifier, password: enteredPass });
+  authRequestInFlight = false;
+  if (!r.ok) {
+    showOnbPasswordError(r.error);
     return;
   }
-
+  completeServerAuth(r);
   window.isSessionAuthenticated = true;
   window.isEditingProfileMode = false;
   try { localStorage.setItem('santa_session_logged_in', 'true'); } catch (e) {}
@@ -3284,8 +3332,9 @@ window.submitAuthLogin = function () {
 window.triggerFaceIdAuth = async function (mode) {
   if (mode === 'login') {
     window.activeAuthTab = 'login';
-    if (!window.state.onboarded || !window.state.userPassword) {
-      showOnbPasswordError('Сначала зарегистрируйтесь — потом можно будет входить по Face ID.');
+    // Face ID только разблокирует уже вошедший на этом телефоне аккаунт
+    if (!window.hasServerAccount()) {
+      showOnbPasswordError('Первый раз войдите по телефону и паролю — потом можно будет по Face ID.');
       return;
     }
   } else {
@@ -3411,8 +3460,9 @@ window.validateOnboardingButton = function () {
   }
 };
 
-window.saveOnboardingProfile = function (viaFaceId) {
+window.saveOnboardingProfile = async function (viaFaceId) {
   window.activeAuthTab = 'register';
+  if (authRequestInFlight) return;
   const consentEl = document.getElementById('consentPersonalData');
   if (consentEl && !consentEl.checked) {
     showToast('Нужна галочка согласия', 'Отметьте согласие на обработку данных — оно над кнопкой регистрации.', 'error');
@@ -3427,34 +3477,59 @@ window.saveOnboardingProfile = function (viaFaceId) {
   const storeVal = (document.getElementById('onbFavStoreInput').value || '').trim() || window.state.currentStoreName || '';
   const roleVal = window.state.userRole || 'Наблюдатель';
 
-  if (!viaFaceId) {
-    if (!passVal) {
-      showOnbPasswordError('Придумайте пароль — без него в профиль сможет войти любой, кто возьмёт телефон.');
-      return;
-    }
-    window.state.userPassword = passVal;
-  } else if (passVal) {
-    window.state.userPassword = passVal;
-  } else if (!window.state.userPassword) {
-    window.state.userPassword = 'faceid_user';
+  const isEdit = window.isEditingProfileMode && window.hasServerAccount();
+  if (!phoneVal && !emailVal) {
+    showOnbPasswordError('Укажите телефон или e-mail — по нему вы будете входить с любого телефона.');
+    return;
+  }
+  if (!isEdit && passVal.length < 4) {
+    showOnbPasswordError(passVal
+      ? 'Пароль слишком короткий — минимум 4 символа.'
+      : 'Придумайте пароль — без него в профиль сможет войти любой, кто возьмёт телефон.');
+    return;
   }
 
-  window.state.userName = nameVal;
-  window.state.userPhone = phoneVal;
-  window.state.userEmail = emailVal;
+  const profile = {
+    name: nameVal,
+    phone: phoneVal,
+    email: emailVal,
+    division: divVal,
+    role: roleVal,
+    favoriteStore: storeVal
+  };
+
+  authRequestInFlight = true;
+  let r;
+  if (isEdit) {
+    r = await window.apiRequest('PUT', '/api/me', Object.assign({}, profile, passVal ? { newPassword: passVal } : {}));
+  } else {
+    // Профиль, созданный до серверных аккаунтов, переносим вместе с баллами (один раз)
+    const legacy = window.state.onboarded && !window.state.serverAccount &&
+      ((Number(window.state.points) || 0) !== 0 || (Number(window.state.falseStrikes) || 0) > 0 || (Number(window.state.hardMissionsDone) || 0) > 0);
+    r = await window.apiRequest('POST', '/api/auth/register', Object.assign({}, profile, {
+      password: passVal,
+      migrateLocal: legacy ? { points: window.state.points, strikes: window.state.falseStrikes, hardMissions: window.state.hardMissionsDone } : null
+    }));
+  }
+  authRequestInFlight = false;
+  if (!r.ok) {
+    showOnbPasswordError(r.error);
+    return;
+  }
+
+  if (isEdit) {
+    window.applyServerMe(r.me);
+    window.isEditingProfileMode = false;
+  } else {
+    completeServerAuth(r);
+  }
   if (viaFaceId) window.state.faceIdEnabled = true;
-  window.state.userDivision = divVal;
-  window.state.userRole = roleVal;
-  window.state.favoriteStore = storeVal;
   window.state.currentStoreName = storeVal;
-  window.state.onboarded = true;
   window.isSessionAuthenticated = true;
-  window.isEditingProfileMode = false;
   try { localStorage.setItem('santa_session_logged_in', 'true'); } catch (e) {}
 
   clearOnbPasswordError();
   saveState();
-  syncWithServer({});
   document.getElementById('onboardingModal').classList.add('hidden');
   updateAllUI();
   playSound('success');
@@ -3631,6 +3706,9 @@ window.toggleAppTitleName = function () {
 };
 
 window.logoutUser = function () {
+  // Закрываем сессию на сервере; профиль на телефоне остаётся для быстрого входа
+  window.apiRequest('POST', '/api/auth/logout');
+  setAuthToken('');
   try {
     localStorage.removeItem('santa_session_logged_in');
     sessionStorage.removeItem('santa_session_logged_in');

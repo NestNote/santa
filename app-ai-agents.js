@@ -1089,9 +1089,11 @@ window.ensureAiVisionCheck = function (inp) {
       if (scaled.length === 0) return finish('unavailable', { reason: 'Не удалось подготовить фото' });
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), AI_VISION_TIMEOUT_MS);
-      const resp = await fetch('/api/ai-vision-check', {
+      const token = typeof window.getAuthToken === 'function' ? window.getAuthToken() : '';
+      const base = typeof window.getBackendApiUrl === 'function' ? window.getBackendApiUrl() : '';
+      const resp = await fetch(base + '/api/ai-vision-check', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
         body: JSON.stringify({
           photos: scaled,
           brand: inp.brand,

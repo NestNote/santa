@@ -12,3 +12,7 @@ services:
         value: 20.20.1
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Строка подключения Postgres (Neon, Supabase или Render Postgres).
+      # Без неё данные пишутся в файл и пропадают при каждом деплое.
+      - key: DATABASE_URL
+        sync: false

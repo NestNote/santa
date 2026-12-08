@@ -3,38 +3,51 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
+const { createStore } = require('./storage');
+const { createApi } = require('./api');
+
 const PORT = process.env.PORT || 3000;
-const DB_FILE = path.join(__dirname, 'shared_db.json');
 
-const INITIAL_SHARED_STATE = {
-  version: 3,
-  updatedAt: Date.now(),
-  participants: {}, // { [userId]: { id, name, division, role, favoriteStore, points: 0, strikes: 0, hardMissions: 0, updatedAt } }
-  stopList: [],     // Starts completely empty (0 Red List items)
-  reports: [],      // Shared feed of submitted reports (starts at 0)
-  customStores: [], // User-added village/small-town stores
-  missionLocks: {}, // { [missionId]: { status: 'booked'|'completed', byUserId, byUserName, updatedAt } }
-  customMissions: []
-};
+// Данные: Postgres по DATABASE_URL, иначе файл shared_db.json (разработка)
+const store = createStore(__dirname);
+// Демо-режим (кнопка «Снять страйки» для всех) — только локально без базы или по DEMO_MODE=1
+const DEMO_MODE = process.env.DEMO_MODE === '1' || (!process.env.DATABASE_URL && process.env.NODE_ENV !== 'production');
+const api = createApi(store, { demoMode: DEMO_MODE });
 
-function loadDb() {
-  try {
-    if (fs.existsSync(DB_FILE)) {
-      const raw = fs.readFileSync(DB_FILE, 'utf8');
-      return Object.assign({}, JSON.parse(JSON.stringify(INITIAL_SHARED_STATE)), JSON.parse(raw));
-    }
-  } catch (e) {}
-  return JSON.parse(JSON.stringify(INITIAL_SHARED_STATE));
+function readJsonBody(req, limitBytes) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    let tooBig = false;
+    req.on('data', chunk => {
+      if (tooBig) return;
+      body += chunk;
+      if (body.length > limitBytes) { tooBig = true; reject(new api.HttpError(413, 'Слишком большой запрос')); }
+    });
+    req.on('end', () => {
+      if (tooBig) return;
+      try { resolve(JSON.parse(body || '{}')); } catch (e) { reject(new api.HttpError(400, 'Неверный формат запроса')); }
+    });
+    req.on('error', reject);
+  });
 }
 
-function saveDb(data) {
-  try {
-    data.updatedAt = Date.now();
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf8');
-  } catch (e) {}
+function sendJson(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
 }
 
-let db = loadDb();
+function clientIp(req) {
+  return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+}
+
+// Обёртка для API-маршрутов: ошибки HttpError уходят пользователю понятным текстом
+function handleApi(res, fn) {
+  Promise.resolve().then(fn).then(result => sendJson(res, 200, result)).catch(err => {
+    if (err && err.status && err.status < 500) return sendJson(res, err.status, { ok: false, error: err.message });
+    console.error('API error:', err);
+    sendJson(res, 500, { ok: false, error: 'Ошибка сервера, попробуйте ещё раз' });
+  });
+}
 
 // ---------------------------------------------------------------------------
 // ИИ-проверка фото: видно ли на снимке проблему выбранной категории.
@@ -196,14 +209,14 @@ const MIME_TYPES = {
 
 // Files in the repo root that must never be served to the browser
 const PRIVATE_FILES = new Set([
-  'server.js', 'shared_db.json', 'package.json', 'package-lock.json',
+  'server.js', 'storage.js', 'api.js', 'shared_db.json', 'package.json', 'package-lock.json',
   'render.yaml', 'Dockerfile'
 ]);
 
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -220,8 +233,37 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // --- Аккаунты ---
+  if (pathname === '/api/auth/register' && req.method === 'POST') {
+    return handleApi(res, async () => api.register(await readJsonBody(req, 64 * 1024), clientIp(req)));
+  }
+  if (pathname === '/api/auth/login' && req.method === 'POST') {
+    return handleApi(res, async () => api.login(await readJsonBody(req, 16 * 1024), clientIp(req)));
+  }
+  if (pathname === '/api/auth/logout' && req.method === 'POST') {
+    return handleApi(res, () => api.logout(req));
+  }
+  if (pathname === '/api/me' && req.method === 'GET') {
+    return handleApi(res, async () => ({ ok: true, me: api.meView(await api.requireUser(req)) }));
+  }
+  if (pathname === '/api/me' && req.method === 'PUT') {
+    return handleApi(res, async () => {
+      const user = await api.requireUser(req);
+      return api.updateProfile(user, await readJsonBody(req, 64 * 1024));
+    });
+  }
+  if (pathname === '/api/me' && req.method === 'DELETE') {
+    return handleApi(res, async () => api.deleteAccount(await api.requireUser(req)));
+  }
+  if (pathname === '/api/me/reset-score' && req.method === 'POST') {
+    return handleApi(res, async () => api.resetOwnScore(await api.requireUser(req)));
+  }
+  if (pathname === '/api/me/reset-strikes' && req.method === 'POST') {
+    return handleApi(res, async () => api.resetStrikes(await api.requireUser(req)));
+  }
+
   if (pathname === '/api/ai-vision-check' && req.method === 'POST') {
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const ip = clientIp(req);
     let body = '';
     let tooBig = false;
     req.on('data', chunk => {
@@ -229,14 +271,17 @@ const server = http.createServer((req, res) => {
       if (body.length > 12 * 1024 * 1024) { tooBig = true; req.destroy(); }
     });
     req.on('end', async () => {
-      const send = (code, obj) => {
-        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify(obj));
-      };
+      const send = (code, obj) => sendJson(res, code, obj);
       if (tooBig) return send(413, { ok: false, error: 'Фото слишком большие' });
-      if (visionRateLimited(ip)) return send(429, { ok: false, unavailable: true, reason: 'Слишком много проверок подряд, попробуйте через несколько минут' });
+      // Проверка фото тратит ключ Anthropic — только для вошедших сотрудников
+      let user = null;
+      try { user = await api.authUser(req); } catch (e) {}
+      if (!user) return send(401, { ok: false, unavailable: true, reason: 'Войдите в аккаунт, чтобы ИИ проверил фото' });
+      if (visionRateLimited(user.id) || visionRateLimited(ip)) return send(429, { ok: false, unavailable: true, reason: 'Слишком много проверок подряд, попробуйте через несколько минут' });
       try {
         const result = await runVisionCheck(JSON.parse(body || '{}'));
+        // Сервер запоминает вердикт: при отправке сигнала он возьмёт его отсюда, а не со слов телефона
+        if (result && result.ok) result.visionId = api.rememberVision(user.id, result);
         send(200, result);
       } catch (err) {
         const status = err && err.status;
@@ -339,88 +384,22 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Общее состояние (рейтинг, Красный лист, миссии) — только для вошедших
   if (pathname === '/api/state' && req.method === 'GET') {
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({
-      ok: true,
-      serverIps: getLocalIpAddresses(),
-      port: PORT,
-      db
-    }));
-    return;
+    return handleApi(res, async () => {
+      const user = await api.requireUser(req);
+      return { ok: true, serverIps: getLocalIpAddresses(), port: PORT, me: api.meView(user), db: await api.sharedView() };
+    });
   }
 
+  // Синхронизация с телефона: профиль, сигнал, изменения общего документа.
+  // Баллы считает сервер; команды «сбросить всё» и «удалить любого» больше не принимаются.
   if (pathname === '/api/sync' && req.method === 'POST') {
-    let body = '';
-    req.on('data', chunk => {
-      body += chunk;
-      if (body.length > 15 * 1024 * 1024) req.destroy();
+    return handleApi(res, async () => {
+      const user = await api.requireUser(req);
+      return api.sync(user, await readJsonBody(req, 15 * 1024 * 1024));
     });
-    req.on('end', () => {
-      try {
-        const payload = JSON.parse(body || '{}');
-        const action = payload.action;
-
-        if (action === 'reset_all') {
-          db = JSON.parse(JSON.stringify(INITIAL_SHARED_STATE));
-          saveDb(db);
-        } else if (action === 'delete_user' && payload.deletedUserId) {
-          if (db.participants && db.participants[payload.deletedUserId]) {
-            delete db.participants[payload.deletedUserId];
-          }
-          saveDb(db);
-        } else {
-          if (payload.participant && payload.participant.id) {
-            db.participants[payload.participant.id] = {
-              ...payload.participant,
-              updatedAt: Date.now()
-            };
-          }
-          if (payload.newReport) {
-            const exists = db.reports.some(r => r.id === payload.newReport.id);
-            if (!exists) {
-              db.reports.unshift(payload.newReport);
-              if (db.reports.length > 100) db.reports = db.reports.slice(0, 100);
-            }
-          }
-          if (payload.newStopItem) {
-            const exists = db.stopList.some(b => b.id === payload.newStopItem.id);
-            if (!exists) {
-              db.stopList.unshift(payload.newStopItem);
-            }
-          }
-          if (payload.removeStopItemId) {
-            db.stopList = db.stopList.filter(b => b.id !== payload.removeStopItemId);
-          }
-          if (payload.missionUpdate && payload.missionUpdate.missionId) {
-            db.missionLocks[payload.missionUpdate.missionId] = {
-              status: payload.missionUpdate.status,
-              byUserId: payload.missionUpdate.byUserId,
-              byUserName: payload.missionUpdate.byUserName,
-              updatedAt: Date.now()
-            };
-          }
-          if (payload.newCustomMission) {
-            const exists = db.customMissions.some(m => m.id === payload.newCustomMission.id);
-            if (!exists) db.customMissions.unshift(payload.newCustomMission);
-          }
-          if (payload.newCustomStore) {
-            const exists = db.customStores.some(s => s.name === payload.newCustomStore.name);
-            if (!exists) db.customStores.unshift(payload.newCustomStore);
-          }
-          saveDb(db);
-        }
-
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ ok: true, db }));
-      } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ ok: false, error: err.message }));
-      }
-    });
-    return;
   }
-
   let filePath = pathname === '/' ? '/index.html' : pathname;
   filePath = path.join(__dirname, path.normalize(filePath).replace(/^(\.\.[\/\\])+/, ''));
 
@@ -477,7 +456,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+store.init().then(() => server.listen(PORT, '0.0.0.0', () => {
   const ips = getLocalIpAddresses();
   console.log('==========================================================');
   console.log('🚀 САНТА.РАДАР — СЕРВЕР ЗАПУЩЕН!');
@@ -485,5 +464,9 @@ server.listen(PORT, '0.0.0.0', () => {
   ips.forEach(ip => {
     console.log(`📱 По Wi-Fi сети:    http://${ip}:${PORT}`);
   });
+  console.log(`🗄  Хранилище: ${store.kind === 'postgres' ? 'Postgres (DATABASE_URL)' : 'файл shared_db.json — только для разработки'}${DEMO_MODE ? ' • демо-режим' : ''}`);
   console.log('==========================================================');
+})).catch(err => {
+  console.error('Не удалось подключиться к хранилищу данных:', err.message);
+  process.exit(1);
 });
