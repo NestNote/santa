@@ -825,6 +825,7 @@ function aiCollectSignalInput() {
     category: p.categoryTitle || '',
     brand: p.brandName || 'Санта Ритейл',
     type: p.type || 'claim',
+    isExpress: Boolean(p.isExpress),
     voiceSample: p.voiceSample || '',
     store: window.state.currentStoreName || window.state.favoriteStore || 'Точка по GPS',
     comment: (commentEl ? commentEl.value : '').trim(),
@@ -1029,6 +1030,88 @@ window.runLocalSignalAgents = function () {
 };
 
 // ---------------------------------------------------------------------------
+// ИИ-ЗРЕНИЕ: СЕРВЕР СПРАШИВАЕТ МОДЕЛЬ, ВИДНА ЛИ НА ФОТО ПРОБЛЕМА ИЗ КАТЕГОРИИ
+// Локальная проверка выше отсеивает темноту, смаз и лица. Эта — смотрит смысл.
+// ---------------------------------------------------------------------------
+const AI_VISION_TIMEOUT_MS = 30000;
+
+function aiVisionPhotos(inp) {
+  // Только фото, прошедшие локальную проверку (видео ИИ-зрение пропускает)
+  return inp.photos.filter(p => p.aiAudit && p.aiAudit.valid && !p.aiAudit.isDuplicate).slice(0, 3);
+}
+
+function aiVisionKey(inp, photos) {
+  const sig = photos.map(p => `${p.url.length}:${p.url.slice(-24)}`).join(',');
+  return `${inp.brand}|${inp.category}|${inp.title}|${sig}`;
+}
+
+function aiDownscalePhoto(url, maxSide = 1024, quality = 0.8) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      try { resolve(c.toDataURL('image/jpeg', quality)); } catch (e) { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+window.ensureAiVisionCheck = function (inp) {
+  const photos = aiVisionPhotos(inp);
+  const S = window.SIGNAL_AI;
+  if (photos.length === 0) {
+    S.vision = null;
+    return null;
+  }
+  const key = aiVisionKey(inp, photos);
+  if (S.vision && S.vision.key === key) return S.vision;
+
+  const job = { key, status: 'pending', result: null, startedAt: Date.now() };
+  S.vision = job;
+
+  (async () => {
+    const finish = (status, result) => {
+      if (S.vision !== job) return; // фото уже поменялись — ответ устарел
+      job.status = status;
+      job.result = result;
+      window.autoTriggerAiAnalysis(0);
+    };
+    try {
+      const scaled = (await Promise.all(photos.map(p => aiDownscalePhoto(p.url)))).filter(Boolean);
+      if (scaled.length === 0) return finish('unavailable', { reason: 'Не удалось подготовить фото' });
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), AI_VISION_TIMEOUT_MS);
+      const resp = await fetch('/api/ai-vision-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          photos: scaled,
+          brand: inp.brand,
+          // Быстрое фото: проблема не выбрана — ИИ сам ищет нарушение на снимке
+          category: inp.isExpress ? '' : inp.category,
+          title: inp.isExpress ? '' : inp.title,
+          comment: /^Экспресс/.test(inp.comment) ? '' : inp.comment
+        }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      const data = await resp.json().catch(() => null);
+      if (data && data.ok) finish('done', data);
+      else finish('unavailable', data || { reason: 'Сервер не ответил' });
+    } catch (e) {
+      finish('unavailable', { reason: e && e.name === 'AbortError' ? 'ИИ долго не отвечал' : 'Нет связи с сервером' });
+    }
+  })();
+
+  return job;
+};
+
+// ---------------------------------------------------------------------------
 // ОЦЕНКА ГОТОВНОСТИ СИГНАЛА: ПРОВЕРКА ПОДЛИННОСТИ ФОТО И НАЛИЧИЯ ДАННЫХ
 // (БЕЗ ПРОЦЕНТОВ И БЕЗ СОВЕТОВ ЧТО НАПИСАТЬ)
 // ---------------------------------------------------------------------------
@@ -1053,6 +1136,23 @@ window.evaluateSignalQuality = function (inp) {
     missing.push('Обнаружен дубликат: оба фото одинаковые. Снимите ценник или дату крупным планом');
   }
 
+  // 2б. ИИ-зрение: видна ли на фото именно эта проблема
+  const vision = isFalseSignal ? null : window.ensureAiVisionCheck(inp);
+  let visionPending = false;
+  if (vision && vision.status === 'pending') {
+    visionPending = true;
+    missing.push('ИИ смотрит фото — обычно это 5–15 секунд');
+  } else if (vision && vision.status === 'done' && vision.result.verdict !== 'confirmed') {
+    const r = vision.result;
+    const head = {
+      wrong_subject: 'На фото не то, о чём сигнал',
+      not_visible: 'На фото не видно этой проблемы',
+      unclear: 'По фото не понять, есть ли проблема'
+    }[r.verdict] || 'ИИ не подтвердил проблему по фото';
+    missing.push(`${head}${r.reason ? ': ' + r.reason : ''}`);
+    if (r.reshootTip) missing.push(`Как переснять: ${r.reshootTip}`);
+  }
+
   // 3. Проверка комментария
   const rawComment = (inp.comment || '').trim();
   if (!rawComment) {
@@ -1073,7 +1173,9 @@ window.evaluateSignalQuality = function (inp) {
     ok,
     isFalseSignal,
     falseReason,
-    missing
+    missing,
+    vision,
+    visionPending
   };
 };
 
@@ -1104,7 +1206,9 @@ window.renderSignalAgentsPanel = function () {
   const expressBanner = document.getElementById('expressSignalBanner');
   const expressText = document.getElementById('expressDetectedBrandText');
   if (expressBanner) {
-    if (inp.validPhotos.length > 0 && !evaluation.isFalseSignal) {
+    const v0 = evaluation.vision;
+    const visionBlocks = v0 && (v0.status === 'pending' || (v0.status === 'done' && v0.result.verdict !== 'confirmed'));
+    if (inp.validPhotos.length > 0 && !evaluation.isFalseSignal && !visionBlocks) {
       expressBanner.classList.remove('hidden');
       const p0 = inp.validPhotos[0];
       let bLabel = 'Витрина';
@@ -1142,20 +1246,40 @@ window.renderSignalAgentsPanel = function () {
         </div>
       `;
     }
-  } else if (evaluation.missing.length > 0) {
+  } else if (evaluation.visionPending && evaluation.missing.length === 1) {
     if (badge) {
-      badge.textContent = 'Не хватает данных';
+      badge.textContent = 'ИИ смотрит фото…';
+      badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 bg-sky-100 text-sky-900 animate-pulse';
+    }
+    if (iconBox) iconBox.className = 'w-7 h-7 rounded-xl bg-sky-500 text-white flex items-center justify-center text-[11px] shrink-0 shadow-sm';
+    if (icon) icon.className = 'fa-solid fa-eye';
+    if (sub) sub.textContent = 'Проверяем, видна ли проблема на снимке';
+    if (detailsBox) {
+      detailsBox.innerHTML = `
+        <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 text-xs flex items-center gap-2">
+          <i class="fa-solid fa-spinner fa-spin text-sky-600 text-base shrink-0"></i>
+          <div>
+            <div class="font-bold">ИИ смотрит фото</div>
+            <div class="text-[10px] text-sky-700">${inp.isExpress || !inp.title ? 'Ищем на снимке нарушение' : `Сверяем снимок с проблемой «${aiEscape(inp.title.slice(0, 60))}»`}. Обычно 5–15 секунд.</div>
+          </div>
+        </div>
+      `;
+    }
+  } else if (evaluation.missing.length > 0) {
+    const vRejected = evaluation.vision && evaluation.vision.status === 'done' && evaluation.vision.result.verdict !== 'confirmed';
+    if (badge) {
+      badge.textContent = vRejected ? 'Переснимите фото' : 'Не хватает данных';
       badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 bg-amber-100 text-amber-900';
     }
     if (iconBox) iconBox.className = 'w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center text-[11px] shrink-0 shadow-sm';
-    if (icon) icon.className = 'fa-solid fa-circle-exclamation';
-    if (sub) sub.textContent = 'Для отправки сигнала заполните обязательные данные:';
+    if (icon) icon.className = vRejected ? 'fa-solid fa-camera-rotate' : 'fa-solid fa-circle-exclamation';
+    if (sub) sub.textContent = vRejected ? 'ИИ не увидел эту проблему на снимке' : 'Для отправки сигнала заполните обязательные данные:';
     if (detailsBox) {
       detailsBox.innerHTML = `
         <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs space-y-1.5">
           <div class="font-extrabold text-amber-900 flex items-center gap-1.5">
             <i class="fa-solid fa-circle-exclamation text-amber-600"></i>
-            <span>Чего не хватает для отправки:</span>
+            <span>${vRejected ? 'Что исправить:' : 'Чего не хватает для отправки:'}</span>
           </div>
           <ul class="space-y-1 pl-1 text-[11px] font-medium text-amber-900">
             ${evaluation.missing.map(m => `
@@ -1180,7 +1304,31 @@ window.renderSignalAgentsPanel = function () {
       ? 'стеллаж с товаром'
       : (p0?.priceTagDetected ? 'ценник' : (p0?.productPackageDetected ? 'упаковка товара' : 'фотофакт'));
     if (sub) sub.textContent = `Фото подтверждено (${objName}), данные заполнены`;
-    if (detailsBox) {
+    const v = evaluation.vision;
+    if (detailsBox && v && v.status === 'done') {
+      if (sub) sub.textContent = 'ИИ подтвердил проблему по фото';
+      detailsBox.innerHTML = `
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs flex items-start gap-2">
+          <i class="fa-solid fa-circle-check text-emerald-600 text-base shrink-0 mt-0.5"></i>
+          <div class="space-y-0.5">
+            <div class="font-bold">ИИ видит проблему на фото</div>
+            <div class="text-[11px] text-emerald-800">${aiEscape(v.result.whatIsSeen || v.result.reason || '')}</div>
+            ${(inp.isExpress || !inp.title) && v.result.suggestedProblem ? `<div class="text-[10px] text-emerald-700">Похоже на: ${aiEscape(v.result.suggestedProblem)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    } else if (detailsBox && v && v.status === 'unavailable') {
+      if (sub) sub.textContent = 'Данные заполнены, фото проверит модератор';
+      detailsBox.innerHTML = `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs flex items-start gap-2">
+          <i class="fa-solid fa-user-check text-slate-500 text-base shrink-0 mt-0.5"></i>
+          <div class="space-y-0.5">
+            <div class="font-bold">Можно отправлять</div>
+            <div class="text-[10px] text-slate-600">ИИ-проверка фото сейчас недоступна${v.result && v.result.reason ? ` (${aiEscape(v.result.reason)})` : ''}. Сигнал примем, фото посмотрит модератор.</div>
+          </div>
+        </div>
+      `;
+    } else if (detailsBox) {
       detailsBox.innerHTML = `
         <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs font-bold flex items-center gap-2">
           <i class="fa-solid fa-circle-check text-emerald-600 text-base shrink-0"></i>
@@ -1241,6 +1389,7 @@ window.resetSignalAgentsForNewSignal = function () {
   window.SIGNAL_AI.remote = null;
   window.SIGNAL_AI.remoteSig = '';
   window.SIGNAL_AI.lastSig = '';
+  window.SIGNAL_AI.vision = null;
   window.autoTriggerAiAnalysis(0);
 };
 

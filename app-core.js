@@ -314,6 +314,7 @@ function openExpressReportModal(brandKey) {
   window.currentModalPayload = {
     type: 'claim',
     typeLabel: 'Экспресс-сигнал (+1 б.)',
+    isExpress: true,
     critical: false,
     brandName: cfg.name || 'Санта Ритейл',
     categoryTitle: 'Экспресс-контроль витрины',
@@ -1910,6 +1911,11 @@ window.submitReport = function (isFakeTest) {
     audio: window.capturedAudioDataUrl || null,
     points: pts,
     aiClarity: aiClarityScore,
+    aiVision: (window.SIGNAL_AI && window.SIGNAL_AI.vision && window.SIGNAL_AI.vision.status !== 'pending')
+      ? (window.SIGNAL_AI.vision.status === 'done'
+        ? { checked: true, verdict: window.SIGNAL_AI.vision.result.verdict, confidence: window.SIGNAL_AI.vision.result.confidence, seen: window.SIGNAL_AI.vision.result.whatIsSeen, model: window.SIGNAL_AI.vision.result.model }
+        : { checked: false, manualReview: true })
+      : null,
     status: 'approved'
   };
 
@@ -2674,6 +2680,7 @@ function renderHistoryList() {
               ${typeTag}
               ${mediaArr.length > 1 ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-[#009FE3] text-[9px] font-extrabold"><i class="fa-solid fa-images mr-0.5"></i>${mediaArr.length} медиа</span>` : ''}
               ${typeof h.aiClarity === 'number' ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${h.aiClarity >= 80 ? 'bg-emerald-100 text-emerald-800' : h.aiClarity >= 60 ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-900'}"><i class="fa-solid fa-robot mr-0.5"></i>Ясность ${h.aiClarity}/100</span>` : ''}
+              ${h.aiVision ? (h.aiVision.checked ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold" title="${String(h.aiVision.seen || '').replace(/"/g, '&quot;')}"><i class="fa-solid fa-eye mr-0.5"></i>ИИ подтвердил фото</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[9px] font-extrabold"><i class="fa-solid fa-user-check mr-0.5"></i>Фото у модератора</span>`) : ''}
               <span class="text-[10px] text-slate-400">${h.time}</span>
             </div>
             <div class="font-bold ${isRej ? 'text-rose-700' : 'text-slate-800'} mt-1 leading-snug">${h.title}</div>

@@ -3,7 +3,8 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Copy package files
-COPY package.json ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 
 # Copy all source files
 COPY . .

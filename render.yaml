@@ -10,3 +10,5 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20.20.1
+      - key: ANTHROPIC_API_KEY
+        sync: false

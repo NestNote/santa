@@ -346,3 +346,15 @@ body.dark-theme #headerHomeLogoBtn {
 
 /* На главной баллы уже крупно в карточке — значок в шапке там не дублируем */
 #appShell:has(#tab-home:not(.hidden)) #appHeader button[title="Рейтинг"] { display: none; }
+
+/* Панель «Проверка сигнала» в тёмной теме: читаемый текст в цветных блоках */
+body.dark-theme #signalCheckDetailsBox > div { background: rgba(255,255,255,0.06) !important; }
+body.dark-theme #signalCheckDetailsBox .text-amber-900,
+body.dark-theme #signalCheckDetailsBox .text-amber-950 { color: #fde68a !important; }
+body.dark-theme #signalCheckDetailsBox .text-sky-950,
+body.dark-theme #signalCheckDetailsBox .text-sky-700 { color: #bae6fd !important; }
+body.dark-theme #signalCheckDetailsBox .text-emerald-950,
+body.dark-theme #signalCheckDetailsBox .text-emerald-800,
+body.dark-theme #signalCheckDetailsBox .text-emerald-700 { color: #a7f3d0 !important; }
+body.dark-theme #signalCheckDetailsBox .text-slate-800,
+body.dark-theme #signalCheckDetailsBox .text-slate-600 { color: #e2e8f0 !important; }
