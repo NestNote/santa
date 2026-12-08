@@ -872,7 +872,7 @@ function applySharedDbToLocal(db) {
 function updateAllUI() {
   const displayName = window.state.userName || 'Сотрудник';
   const displayDiv = window.state.userDivision || 'Холдинг Санта';
-  const activeStore = window.state.currentStoreName || window.state.favoriteStore || 'Магазин не выбран — нажмите «Сменить»';
+  const activeStore = window.state.currentStoreName || window.state.favoriteStore || 'Не выбран';
 
   const headerStoreEl = document.getElementById('headerActiveStoreName');
   if (headerStoreEl) headerStoreEl.textContent = activeStore;
@@ -937,8 +937,8 @@ function updateAllUI() {
     revRank.textContent = ptsVal < 0
       ? 'В минусе (штраф)'
       : ptsVal === 0
-      ? '0 баллов • Старт'
-      : `#${userRank} место • ${window.state.userRole || 'Наблюдатель'}`;
+      ? 'Первый сигнал — первые баллы'
+      : `#${userRank} место из ${Math.max(totalParticipants, userRank)}`;
   }
   const roleVal = window.state.userRole || 'Наблюдатель';
   const shortRole = roleVal.includes('Спецагент') ? 'Спецагент' : 'Наблюдатель';
@@ -964,15 +964,15 @@ function updateAllUI() {
     if (ptsVal < 0) {
       const topPts = (allPlayers[0] && allPlayers[0].points > 0) ? allPlayers[0].points : 0;
       const needed = (topPts - ptsVal) + 1;
-      homeDiffEl.innerHTML = `<span class="text-rose-600 font-extrabold">⚠️ Баланс в минусе (${ptsVal} б.) • До лидера: +${needed} б.</span>`;
+      homeDiffEl.innerHTML = `<span class="text-rose-600 font-extrabold">⚠️ До 1-го места: +${needed} б.</span>`;
     } else if (ptsVal === 0 && totalParticipants <= 1) {
-      homeDiffEl.textContent = 'У вас 0 баллов • Начните проверку';
+      homeDiffEl.textContent = 'Лучший за месяц получает приз';
     } else if (userRank === 1 && ptsVal > 0) {
-      homeDiffEl.innerHTML = `<span class="text-emerald-600 font-extrabold">🥇 Вы на 1-м месте (${ptsVal} б.)</span>`;
+      homeDiffEl.innerHTML = `<span class="text-emerald-600 font-extrabold">🥇 Вы на 1-м месте</span>`;
     } else {
       const leaderPoints = allPlayers[0] ? allPlayers[0].points : 0;
       const needed = Math.max(1, (leaderPoints - ptsVal) + 1);
-      homeDiffEl.textContent = `До лидера: +${needed} б. • У вас ${ptsVal} б.`;
+      homeDiffEl.textContent = `До 1-го места: +${needed} б.`;
     }
   }
 

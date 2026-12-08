@@ -343,3 +343,6 @@ body.dark-theme #headerHomeLogoBtn {
 .rf-seg-off { color: #64748b; }
 .dark-theme .rf-seg-on { background: #334155 !important; color: #ffffff !important; }
 .dark-theme .rf-seg-off { color: #cbd5e1 !important; }
+
+/* На главной баллы уже крупно в карточке — значок в шапке там не дублируем */
+#appShell:has(#tab-home:not(.hidden)) #appHeader button[title="Рейтинг"] { display: none; }

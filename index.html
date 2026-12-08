@@ -225,25 +225,6 @@
       <!-- =================================================================== -->
       <section id="tab-home" class="relative p-4 space-y-3.5">
 
-        <!-- STORE LOCATION QUICK SWITCHER PILL -->
-        <button onclick="openStoreSwitcherModal()" class="w-full bg-white py-2.5 px-3.5 rounded-[22px] shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-slate-100 flex items-center justify-between text-left hover:bg-slate-50/80 active:scale-[0.99] transition group">
-          <div class="flex items-center gap-3 overflow-hidden min-w-0 flex-1">
-            <div class="w-8 h-8 rounded-2xl bg-sky-50 text-[#009FE3] flex items-center justify-center shrink-0 text-sm shadow-xs">
-              <i class="fa-solid fa-location-dot"></i>
-            </div>
-            <div class="overflow-hidden min-w-0 flex-1">
-              <div class="text-[9px] font-black text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <span>Текущий магазин</span>
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              </div>
-              <div id="headerActiveStoreName" class="text-xs font-black text-slate-800 truncate mt-0.5">Магазин не выбран — нажмите «Сменить»</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0 text-[#009FE3]">
-            <span class="text-xs font-extrabold group-hover:underline">Сменить</span>
-            <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 group-hover:text-[#009FE3] transition-colors"></i>
-          </div>
-        </button>
 
         <!-- HOW IT WORKS: 3 steps for first-time users (hidden after "Понятно", reopen via "?" in header) -->
         <div id="howItWorksCard" class="hidden bg-white rounded-[24px] p-4 border border-sky-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
@@ -259,7 +240,7 @@
           <ol class="mt-3 space-y-2.5">
             <li class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-full bg-sky-50 text-[#009FE3] font-black text-sm flex items-center justify-center shrink-0">1</span>
-              <span class="text-[14px] text-slate-800 font-semibold leading-snug">Проверьте, что вверху указан <b>ваш магазин</b></span>
+              <span class="text-[14px] text-slate-800 font-semibold leading-snug">Проверьте, что внизу карточки указан <b>ваш магазин</b></span>
             </li>
             <li class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-full bg-sky-50 text-[#009FE3] font-black text-sm flex items-center justify-center shrink-0">2</span>
@@ -317,24 +298,44 @@
                 <span class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-plus"></i></span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-[15px] font-black leading-tight">Сообщить о проблеме</span>
-                  <span class="block text-[12px] text-white/85 font-medium leading-snug mt-0.5">Выберите раздел и проблему, сделайте фото</span>
+                  <span class="block text-[12px] text-white/85 font-medium leading-snug mt-0.5">Выберите, что не так, и сфотографируйте</span>
                 </span>
                 <i class="fa-solid fa-chevron-right text-white/70 text-xs shrink-0"></i>
               </button>
+              <!-- GLOBAL LIVE SEARCH ACROSS ALL 5 BRANDS -->
+              <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="globalChecklistSearchInput" oninput="handleGlobalChecklistSearch()" placeholder="Или найдите по слову: сыр, ценник…" aria-label="Поиск проблемы по названию" class="w-full pl-10 pr-9 py-2.5 rounded-[16px] bg-slate-50 text-[14px] font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none border border-slate-100" />
+                <button onclick="clearGlobalSearch()" id="clearGlobalSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  <i class="fa-solid fa-circle-xmark text-sm"></i>
+                </button>
+              </div>
               <div class="grid grid-cols-2 gap-2">
                 <button onclick="openExpressReportModal()" class="flex flex-col items-center text-center gap-1 p-2.5 rounded-[18px] bg-slate-50 hover:bg-slate-100 border border-slate-100 active:scale-[0.98] transition">
                   <span class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-base shadow-xs"><i class="fa-solid fa-camera text-amber-500"></i></span>
                   <span class="text-[12.5px] font-extrabold text-slate-800 leading-tight">Быстрое фото</span>
-                  <span class="text-[11px] text-slate-500 font-medium leading-tight">Без выбора из списка</span>
+                  <span class="text-[11px] text-slate-500 font-medium leading-tight">Сразу камера, без списка</span>
                 </button>
                 <button onclick="switchMainTab('scanner')" class="flex flex-col items-center text-center gap-1 p-2.5 rounded-[18px] bg-slate-50 hover:bg-slate-100 border border-slate-100 active:scale-[0.98] transition">
                   <span class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-base shadow-xs"><i class="fa-solid fa-barcode text-[#009FE3]"></i></span>
                   <span class="text-[12.5px] font-extrabold text-slate-800 leading-tight">Проверить товар</span>
-                  <span class="text-[11px] text-slate-500 font-medium leading-tight">По штрихкоду</span>
+                  <span class="text-[11px] text-slate-500 font-medium leading-tight">Нет ли его в Красном листе</span>
                 </button>
               </div>
             </div>
+            <!-- Магазин: внизу карточки, а не над ней -->
+            <button onclick="openStoreSwitcherModal()" class="mt-3 pt-3 w-full border-t border-slate-100/80 flex items-center gap-2.5 text-left group">
+              <i class="fa-solid fa-location-dot text-[#009FE3] text-sm shrink-0"></i>
+              <span class="min-w-0 flex-1">
+                <span class="block text-[11px] font-semibold text-slate-400 leading-tight">Ваш магазин</span>
+                <span id="headerActiveStoreName" class="block text-[13px] font-bold text-slate-800 truncate leading-snug">Не выбран</span>
+              </span>
+              <span class="text-[13px] font-extrabold text-[#009FE3] shrink-0 group-hover:underline">Сменить</span>
+            </button>
           </div>
+
+          <!-- CONTAINER FOR GLOBAL SEARCH RESULTS (SHOWN ONLY WHEN SEARCHING) -->
+          <div id="globalSearchResultsContainer" class="hidden space-y-2"></div>
 
           <!-- Revolut-style Clean White Widget with Real iPhone Photo -->
           <div onclick="switchMainTab('leaderboard')" class="cursor-pointer bg-white p-3.5 rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 hover:shadow-md transition active:scale-[0.99]">
@@ -367,17 +368,7 @@
             </div>
           </div>
 
-          <!-- GLOBAL LIVE SEARCH ACROSS ALL 5 BRANDS -->
-          <div class="relative">
-            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input type="text" id="globalChecklistSearchInput" oninput="handleGlobalChecklistSearch()" placeholder="Найти проблему: сыр, просрочка, ценник…" aria-label="Поиск проблемы по названию" class="w-full pl-10 pr-9 py-3 rounded-2xl bg-white text-[14px] font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-slate-100" />
-            <button onclick="clearGlobalSearch()" id="clearGlobalSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-              <i class="fa-solid fa-circle-xmark text-sm"></i>
-            </button>
-          </div>
 
-          <!-- CONTAINER FOR GLOBAL SEARCH RESULTS (SHOWN ONLY WHEN SEARCHING) -->
-          <div id="globalSearchResultsContainer" class="hidden space-y-2"></div>
 
           <!-- Division list: no longer shown on the home screen (the "Сообщить о проблеме" picker
                offers the same choice). Kept in the DOM because the picker copies its buttons from
