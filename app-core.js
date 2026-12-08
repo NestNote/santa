@@ -1669,6 +1669,7 @@ function showReportModalUI() {
   document.getElementById('modalWatermarkGps').textContent = `GPS: ${activeStore}`;
 
   setMediaMode('photo');
+  window.goReportStep(1);
   document.getElementById('reportModal').classList.remove('hidden');
   startReportCamera();
   if (typeof window.resetSignalAgentsForNewSignal === 'function') window.resetSignalAgentsForNewSignal();
@@ -1677,6 +1678,52 @@ function showReportModalUI() {
 function closeReportModal() {
   stopReportCamera();
   window.smoothCloseModal('reportModal');
+};
+
+// Two-step report form: 1 = photo, 2 = description and submit.
+// Both steps stay in the DOM, so every existing handler keeps working.
+window.goReportStep = function (step) {
+  const s1 = document.getElementById('reportStep1');
+  const s2 = document.getElementById('reportStep2');
+  if (!s1 || !s2) return;
+  const isTwo = step === 2;
+  s1.classList.toggle('hidden', isTwo);
+  s2.classList.toggle('hidden', !isTwo);
+
+  [1, 2].forEach((n) => {
+    const tab = document.getElementById('reportStepTab' + n);
+    if (!tab) return;
+    const active = n === step;
+    const done = n < step;
+    const bar = tab.children[0];
+    const label = tab.children[1];
+    bar.className = 'block h-1.5 rounded-full ' + (active || done ? 'bg-[#009FE3]' : 'bg-slate-300');
+    label.className = 'block mt-1 text-[11px] ' + (active ? 'font-extrabold text-slate-900' : 'font-bold text-slate-400');
+    tab.setAttribute('aria-current', active ? 'step' : 'false');
+  });
+
+  if (isTwo) {
+    const list = window.capturedMediaList || [];
+    const photos = list.filter((m) => m.type === 'photo').length;
+    const videos = list.length - photos;
+    const parts = [];
+    if (photos) parts.push(`Фото: ${photos}`);
+    if (videos) parts.push(`Видео: ${videos}`);
+    const summary = document.getElementById('reportStep2MediaSummary');
+    if (summary) summary.textContent = parts.length ? `Прикреплено — ${parts.join(', ')}` : 'Фото не добавлено — можно вернуться';
+  }
+
+  if (!isTwo && typeof window.updateReportNextBtn === 'function') window.updateReportNextBtn();
+  const scroller = s1.parentElement;
+  if (scroller) scroller.scrollTop = 0;
+};
+
+// Keep the "Далее" button honest about whether a photo is attached.
+window.updateReportNextBtn = function () {
+  const txt = document.getElementById('reportStepNextBtnText');
+  if (!txt) return;
+  const hasMedia = (window.capturedMediaList || []).length > 0 || !!window.mediaCaptured;
+  txt.textContent = hasMedia ? 'Далее: описание' : 'Далее без фото';
 };
 
 window.setMediaMode = function (mode) {
