@@ -9,3 +9,9 @@ Thumbs.db
 
 # Runtime data (created by server.js)
 shared_db.json
+
+# Android signing keys: never commit
+*.keystore
+*.jks
+signing*.txt
+android/package/

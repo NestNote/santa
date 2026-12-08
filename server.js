@@ -233,6 +233,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Android (Google Play): связь сайта с приложением, иначе вверху видна строка браузера.
+  // Отпечатки ключей лежат в android/assetlinks.json.
+  if (pathname === '/.well-known/assetlinks.json') {
+    fs.readFile(path.join(__dirname, 'android', 'assetlinks.json'), (err, content) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+      res.end(content);
+    });
+    return;
+  }
+
   // --- Аккаунты ---
   if (pathname === '/api/auth/register' && req.method === 'POST') {
     return handleApi(res, async () => api.register(await readJsonBody(req, 64 * 1024), clientIp(req)));
