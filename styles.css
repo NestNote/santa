@@ -124,13 +124,9 @@ button, .nav-tab-btn, #appHeader, #appBottomNav {
     display: flex !important;
   }
 }
-@media (max-width: 380px) {
-  #roleHeaderBadge span {
-    max-width: 60px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+/* Role badge has its own line in the header, so it is never truncated */
+#roleHeaderBadge span {
+  white-space: nowrap;
 }
 #appShell img {
   max-width: 100%;
@@ -307,7 +303,8 @@ body.dark-theme #headerHomeLogoBtn {
   color: #009FE3 !important;
 }
 
-/* Toast: banner over the header instead of over page content; tap to dismiss */
+/* Toast: banner over the header instead of over page content.
+   It ignores taps (pointer-events: none), so header buttons stay usable under it. */
 #toastNotification {
   top: max(env(safe-area-inset-top), 10px);
 }
@@ -321,3 +318,10 @@ body.dark-theme #headerHomeLogoBtn {
 @media (prefers-reduced-motion: reduce) {
   #toastNotification:not(.hidden) { animation: none; }
 }
+
+/* Readability: the UI used a lot of 8–11px text. Raise the floor app-wide
+   without touching markup (Tailwind arbitrary sizes are generated at runtime). */
+#appShell .text-\[8px\]  { font-size: 10px; }
+#appShell .text-\[9px\]  { font-size: 10.5px; }
+#appShell .text-\[10px\] { font-size: 11.5px; }
+#appShell .text-\[11px\] { font-size: 12.5px; }

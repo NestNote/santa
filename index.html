@@ -162,17 +162,18 @@
             <i class="fa-solid fa-house text-sm" id="headerHomeIcon"></i>
           </button>
           <div class="min-w-0 flex-1 overflow-hidden">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <button onclick="navigateHomeFull()" id="headerAppTitleText" class="font-black text-sm tracking-tight leading-none hover:opacity-90 transition shrink-0" title="Вернуться на главный экран">
-                Скажи Санте
-              </button>
-              <button onclick="toggleUserRoleQuick()" id="roleHeaderBadge" title="Переключить режим" class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-white transition cursor-pointer flex items-center gap-1 shrink-0">
+            <button onclick="navigateHomeFull()" id="headerAppTitleText" class="block font-black text-[15px] tracking-tight leading-none hover:opacity-90 transition truncate max-w-full text-left" title="Вернуться на главный экран">
+              Скажи Санте
+            </button>
+            <!-- Role badge sits on its own line so it is never cut off -->
+            <div class="flex items-center gap-1.5 min-w-0 mt-1">
+              <button onclick="toggleUserRoleQuick()" id="roleHeaderBadge" title="Нажмите, чтобы сменить режим" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-white transition cursor-pointer flex items-center gap-1 shrink-0">
                 <span>Наблюдатель</span>
                 <i class="fa-solid fa-repeat text-[8px] opacity-80"></i>
               </button>
-            </div>
-            <div class="text-[10px] text-white/80 font-medium truncate mt-0.5" id="headerUserSubtitle">
-              Стандарты ритейла и качества сети
+              <div class="text-[11px] text-white/80 font-medium truncate min-w-0" id="headerUserSubtitle">
+                Стандарты ритейла и качества сети
+              </div>
             </div>
           </div>
         </div>
@@ -199,8 +200,12 @@
             <i class="fa-solid fa-qrcode text-[10px]"></i>
           </button>
 
-          <button onclick="switchMainTab('settings')" id="headerSettingsBtn" class="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition active:scale-95 text-white shrink-0" title="Настройки">
-            <i class="fa-solid fa-gear text-[11px]"></i>
+          <button onclick="openHelpGuide()" id="headerHelpBtn" class="w-9 h-9 rounded-full bg-white text-[#009FE3] hover:bg-white/90 flex items-center justify-center transition active:scale-95 shrink-0 shadow-sm" title="Как пользоваться приложением" aria-label="Помощь: как пользоваться приложением">
+            <i class="fa-solid fa-question text-sm"></i>
+          </button>
+
+          <button onclick="switchMainTab('settings')" id="headerSettingsBtn" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition active:scale-95 text-white shrink-0" title="Настройки" aria-label="Настройки">
+            <i class="fa-solid fa-gear text-sm"></i>
           </button>
         </div>
       </div>
@@ -240,6 +245,37 @@
           </div>
         </button>
 
+        <!-- HOW IT WORKS: 3 steps for first-time users (hidden after "Понятно", reopen via "?" in header) -->
+        <div id="howItWorksCard" class="hidden bg-white rounded-[24px] p-4 border border-sky-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[15px] font-black text-slate-900 leading-tight">Как это работает</div>
+              <div class="text-[13px] text-slate-500 font-medium mt-0.5">Три шага — и вы помогли магазину стать лучше</div>
+            </div>
+            <button onclick="dismissHowItWorks()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0" aria-label="Скрыть подсказку">
+              <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+          </div>
+          <ol class="mt-3 space-y-2.5">
+            <li class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-sky-50 text-[#009FE3] font-black text-sm flex items-center justify-center shrink-0">1</span>
+              <span class="text-[14px] text-slate-800 font-semibold leading-snug">Проверьте, что вверху указан <b>ваш магазин</b></span>
+            </li>
+            <li class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-sky-50 text-[#009FE3] font-black text-sm flex items-center justify-center shrink-0">2</span>
+              <span class="text-[14px] text-slate-800 font-semibold leading-snug">Увидели проблему — нажмите <b>«Сообщить о проблеме»</b> и сфотографируйте</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-sky-50 text-[#009FE3] font-black text-sm flex items-center justify-center shrink-0">3</span>
+              <span class="text-[14px] text-slate-800 font-semibold leading-snug">Получите <b>баллы</b>. Лучшие в месяце получают призы</span>
+            </li>
+          </ol>
+          <div class="grid grid-cols-2 gap-2 mt-3.5">
+            <button onclick="openHelpGuide()" class="py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[13px] transition active:scale-[0.98]">Подробнее</button>
+            <button onclick="dismissHowItWorks()" class="py-2.5 rounded-2xl bg-[#009FE3] text-white font-black text-[13px] shadow-sm transition active:scale-[0.98]">Понятно</button>
+          </div>
+        </div>
+
         <!-- PWA STANDALONE PROMPT BANNER (Hidden automatically when in full standalone app) -->
         <div id="pwaHomeBanner" class="hidden p-3 rounded-[24px] bg-gradient-to-r from-sky-600 to-[#009FE3] text-white shadow-md flex items-center justify-between gap-3 animate-slideDown">
           <div class="flex items-center gap-2.5 overflow-hidden">
@@ -265,7 +301,7 @@
         <div id="homeBrandsHub" class="space-y-3">
           <!-- REVOLUT HERO BALANCE CARD -->
           <div class="bg-white rounded-[28px] p-5 shadow-[0_4px_24px_rgba(0,0,0,0.03)] border border-slate-100/80 text-center relative overflow-hidden">
-            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Баланс контроля</div>
+            <div class="text-[12px] font-bold text-slate-400 uppercase tracking-widest">Ваши баллы</div>
             <div class="text-4xl font-black text-slate-900 tracking-tight mt-1 flex items-center justify-center gap-1.5">
               <span id="homeRevolutPoints">0</span>
               <span class="text-xl font-bold text-[#009FE3]">б.</span>
@@ -275,32 +311,33 @@
               <span id="homeRevolutRank">Начало пути</span>
             </div>
 
-            <!-- 4 Revolut Quick Action Buttons -->
-            <div class="grid grid-cols-4 gap-1 sm:gap-2 pt-3.5 border-t border-slate-100/80 mt-3.5">
-              <button onclick="openBrandClaimsPage(window.state.activeBrand || 'santa')" class="flex flex-col items-center gap-1.5 group">
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#009FE3] text-white flex items-center justify-center text-base sm:text-lg shadow-[0_6px_16px_rgba(0,159,227,0.35)] group-hover:scale-105 active:scale-95 transition">
-                  <i class="fa-solid fa-plus"></i>
-                </div>
-                <span class="text-[11px] font-bold text-slate-700">Сигнал</span>
+            <!-- Main actions: big tiles with a plain-language explanation under each -->
+            <div class="pt-3.5 border-t border-slate-100/80 mt-3.5 space-y-2 text-left">
+              <button onclick="openBrandClaimsPage(window.state.activeBrand || 'santa')" class="w-full text-left flex items-center gap-3 p-3 rounded-[20px] bg-[#009FE3] text-white shadow-[0_6px_16px_rgba(0,159,227,0.30)] active:scale-[0.99] transition">
+                <span class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-plus"></i></span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[15px] font-black leading-tight">Сообщить о проблеме</span>
+                  <span class="block text-[12px] text-white/85 font-medium leading-snug mt-0.5">Выберите, что не так, и сделайте фото</span>
+                </span>
+                <i class="fa-solid fa-chevron-right text-white/70 text-xs shrink-0"></i>
               </button>
-              <button onclick="openExpressReportModal()" class="flex flex-col items-center gap-1.5 group">
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center text-base sm:text-lg shadow-xs group-hover:scale-105 active:scale-95 transition">
-                  <i class="fa-solid fa-bolt text-amber-500"></i>
-                </div>
-                <span class="text-[11px] font-bold text-slate-700">Экспресс</span>
-              </button>
-              <button onclick="switchMainTab('scanner')" class="flex flex-col items-center gap-1.5 group">
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center text-base sm:text-lg shadow-xs group-hover:scale-105 active:scale-95 transition">
-                  <i class="fa-solid fa-barcode text-[#009FE3]"></i>
-                </div>
-                <span class="text-[11px] font-bold text-slate-700">Штрихкод</span>
-              </button>
-              <button onclick="openStoreSwitcherModal()" class="flex flex-col items-center gap-1.5 group">
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center text-base sm:text-lg shadow-xs group-hover:scale-105 active:scale-95 transition">
-                  <i class="fa-solid fa-location-dot text-rose-500"></i>
-                </div>
-                <span class="text-[11px] font-bold text-slate-700">Магазины</span>
-              </button>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="openExpressReportModal()" class="flex flex-col items-center text-center gap-1 p-2.5 rounded-[18px] bg-slate-50 hover:bg-slate-100 border border-slate-100 active:scale-[0.98] transition">
+                  <span class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-base shadow-xs"><i class="fa-solid fa-camera text-amber-500"></i></span>
+                  <span class="text-[12.5px] font-extrabold text-slate-800 leading-tight">Быстрое фото</span>
+                  <span class="text-[11px] text-slate-500 font-medium leading-tight">Без выбора из списка</span>
+                </button>
+                <button onclick="switchMainTab('scanner')" class="flex flex-col items-center text-center gap-1 p-2.5 rounded-[18px] bg-slate-50 hover:bg-slate-100 border border-slate-100 active:scale-[0.98] transition">
+                  <span class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-base shadow-xs"><i class="fa-solid fa-barcode text-[#009FE3]"></i></span>
+                  <span class="text-[12.5px] font-extrabold text-slate-800 leading-tight">Проверить товар</span>
+                  <span class="text-[11px] text-slate-500 font-medium leading-tight">По штрихкоду</span>
+                </button>
+                <button onclick="openStoreSwitcherModal()" class="flex flex-col items-center text-center gap-1 p-2.5 rounded-[18px] bg-slate-50 hover:bg-slate-100 border border-slate-100 active:scale-[0.98] transition">
+                  <span class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-base shadow-xs"><i class="fa-solid fa-location-dot text-rose-500"></i></span>
+                  <span class="text-[12.5px] font-extrabold text-slate-800 leading-tight">Магазины</span>
+                  <span class="text-[11px] text-slate-500 font-medium leading-tight">Выбрать другой</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -338,7 +375,7 @@
           <!-- GLOBAL LIVE SEARCH ACROSS ALL 5 BRANDS -->
           <div class="relative">
             <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input type="text" id="globalChecklistSearchInput" oninput="handleGlobalChecklistSearch()" placeholder="Быстрый поиск проблемы (сыр, просроч, ценник, касса...)" class="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-slate-100" />
+            <input type="text" id="globalChecklistSearchInput" oninput="handleGlobalChecklistSearch()" placeholder="Найти проблему: сыр, просрочка, ценник…" aria-label="Поиск проблемы по названию" class="w-full pl-10 pr-9 py-3 rounded-2xl bg-white text-[14px] font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-slate-100" />
             <button onclick="clearGlobalSearch()" id="clearGlobalSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
               <i class="fa-solid fa-circle-xmark text-sm"></i>
             </button>
@@ -348,8 +385,8 @@
           <div id="globalSearchResultsContainer" class="hidden space-y-2"></div>
 
           <div class="px-1 flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-700">Выберите направление для сигнала</span>
-            <span class="text-[11px] font-semibold text-slate-400">5 направлений</span>
+            <span class="text-[14px] font-extrabold text-slate-800">Или выберите, где проблема</span>
+            <span class="text-[12px] font-semibold text-slate-400">5 разделов</span>
           </div>
 
           <!-- 5 Вкладок брендов с переходом на страницу сигналов -->
@@ -1169,34 +1206,35 @@
       <div class="flex-1 flex items-center justify-around">
         <button onclick="switchMainTab('home')" id="navBtn-home" class="nav-tab-btn flex flex-col items-center justify-center py-1 px-2 rounded-2xl text-[#009FE3] font-bold transition">
           <i class="fa-solid fa-house text-base"></i>
-          <span class="text-[10px] mt-0.5">Главная</span>
+          <span class="text-[11px] mt-0.5 leading-tight text-center">Главная</span>
         </button>
 
         <button onclick="switchMainTab('missions')" id="navBtn-missions" class="nav-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-2xl text-slate-400 hover:text-slate-700 font-semibold transition">
           <i class="fa-solid fa-crosshairs text-base"></i>
-          <span class="text-[10px] mt-0.5">Миссии</span>
+          <span class="text-[11px] mt-0.5 leading-tight text-center">Миссии</span>
           <span id="bookedMissionDot" class="hidden absolute top-1 right-2 w-2 h-2 rounded-full bg-amber-500"></span>
         </button>
       </div>
 
       <!-- Center: Strictly Centered Barcode Scanner Button (56x56) -->
       <div class="shrink-0 px-2 relative -top-3.5 flex flex-col items-center">
-        <button onclick="switchMainTab('scanner')" id="navBtn-scanner" class="w-14 h-14 rounded-full bg-[#009FE3] text-white shadow-[0_8px_22px_rgba(0,159,227,0.42)] border-4 border-white flex flex-col items-center justify-center transition transform active:scale-95" title="Сканер штрихкодов">
+        <button onclick="switchMainTab('scanner')" id="navBtn-scanner" class="w-14 h-14 rounded-full bg-[#009FE3] text-white shadow-[0_8px_22px_rgba(0,159,227,0.42)] border-4 border-white flex flex-col items-center justify-center transition transform active:scale-95" title="Сканер штрихкодов" aria-label="Сканер штрихкодов">
           <i class="fa-solid fa-barcode text-xl"></i>
         </button>
+        <span class="text-[11px] font-bold text-slate-500 -mt-0.5 leading-none" aria-hidden="true">Сканер</span>
       </div>
 
       <!-- Right Balanced Group (2 tabs) -->
       <div class="flex-1 flex items-center justify-around">
         <button onclick="switchMainTab('stoplist')" id="navBtn-stoplist" class="nav-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-2xl text-slate-400 hover:text-slate-700 font-semibold transition">
           <i class="fa-solid fa-triangle-exclamation text-base"></i>
-          <span class="text-[10px] mt-0.5">Красный лист</span>
+          <span class="text-[11px] mt-0.5 leading-tight text-center">Красный лист</span>
           <span id="navStopListCountBadge" class="hidden absolute top-0.5 right-1.5 px-1 text-[9px] font-black rounded-full bg-rose-600 text-white">0</span>
         </button>
 
         <button onclick="switchMainTab('leaderboard')" id="navBtn-leaderboard" class="nav-tab-btn flex flex-col items-center justify-center py-1 px-2 rounded-2xl text-slate-400 hover:text-slate-700 font-semibold transition">
           <i class="fa-solid fa-trophy text-base"></i>
-          <span class="text-[10px] mt-0.5">Рейтинг</span>
+          <span class="text-[11px] mt-0.5 leading-tight text-center">Рейтинг</span>
         </button>
       </div>
     </nav>
@@ -2301,7 +2339,31 @@
     </div>
 
     <!-- TOAST FEEDBACK NOTIFICATION -->
-    <div id="toastNotification" role="status" aria-live="polite" title="Нажмите, чтобы закрыть" onclick="hideToast()" class="hidden absolute left-3.5 right-3.5 z-[60] cursor-pointer p-3 rounded-2xl bg-slate-900/95 text-white shadow-2xl border border-slate-700 flex items-center gap-3 backdrop-blur-md">
+    <!-- HELP GUIDE: plain-language map of every section, each with a button that opens it -->
+    <div id="helpGuideModal" class="hidden absolute inset-0 z-[55] bg-slate-950/70 backdrop-blur-sm flex flex-col justify-end" onclick="if (event.target === this) closeHelpGuide()">
+      <div class="bg-white rounded-t-[32px] max-h-[92%] flex flex-col overflow-hidden shadow-2xl animate-slideDown" role="dialog" aria-modal="true" aria-labelledby="helpGuideTitle">
+        <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-3 border-b border-slate-100">
+          <div class="min-w-0">
+            <h3 id="helpGuideTitle" class="text-[17px] font-black text-slate-900 leading-tight">Как пользоваться</h3>
+            <p class="text-[13px] text-slate-500 font-medium">Что где находится — простыми словами</p>
+          </div>
+          <button onclick="closeHelpGuide()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Закрыть помощь">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="overflow-y-auto p-4 space-y-2.5" id="helpGuideList">
+          <div class="p-3 rounded-2xl bg-sky-50 border border-sky-100 text-[13px] text-slate-700 leading-snug">
+            <b>Сигнал</b> — это ваше сообщение о проблеме в магазине: просрочка, нет ценника, грязно и т.п. За каждый подтверждённый сигнал начисляются <b>баллы</b>: +1 за обычную проблему, +2 за серьёзную. За ложные сообщения баллы снимают.
+          </div>
+          <!-- items are rendered by app-help.js -->
+        </div>
+        <div class="p-4 pt-2 border-t border-slate-100">
+          <button onclick="closeHelpGuide()" class="w-full py-3 rounded-2xl bg-[#009FE3] text-white font-black text-[14px] active:scale-[0.99] transition">Понятно</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toastNotification"role="status" aria-live="polite" class="hidden absolute left-3.5 right-3.5 z-[60] pointer-events-none p-3 rounded-2xl bg-slate-900/95 text-white shadow-2xl border border-slate-700 flex items-center gap-3 backdrop-blur-md">
       <div id="toastIconBox" class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-base">
         <i class="fa-solid fa-check"></i>
       </div>
@@ -2321,5 +2383,6 @@
   <script src="./app-camera-voice.js"></script>
   <script src="./app-ai-agents.js"></script>
   <script src="./app-core.js"></script>
+  <script src="./app-help.js"></script>
 </body>
 </html>
