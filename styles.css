@@ -325,3 +325,18 @@ body.dark-theme #headerHomeLogoBtn {
 #appShell .text-\[9px\]  { font-size: 10.5px; }
 #appShell .text-\[10px\] { font-size: 11.5px; }
 #appShell .text-\[11px\] { font-size: 12.5px; }
+
+/* Report form, photo step: when there is no live camera, the white
+   "Добавьте фото" state replaces the shutter, flip and mode controls. */
+#reportStep1:has(#cameraFallbackPrompt:not(.hidden)) #reportCameraBottomBar,
+#reportStep1:has(#cameraFallbackPrompt:not(.hidden)) #reportCameraTopBar,
+#reportStep1:has(#cameraFallbackPrompt:not(.hidden)) #reportMediaOptionsRow { display: none; }
+#reportCameraBox:has(#cameraFallbackPrompt:not(.hidden)) { background: transparent; border: 2px dashed #cbd5e1; }
+#shotAngleBonusBadge { display: none !important; }
+/* Report form controls with fixed colours (not touched by the dark-theme overrides) */
+.rf-shutter, .dark-theme .rf-shutter { background: #ffffff !important; color: #0f172a !important; }
+.rf-seg { background: rgba(148, 163, 184, 0.22); }
+.rf-seg-on { background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+.rf-seg-off { color: #64748b; }
+.dark-theme .rf-seg-on { background: #334155 !important; color: #ffffff !important; }
+.dark-theme .rf-seg-off { color: #cbd5e1 !important; }

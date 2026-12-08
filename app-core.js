@@ -1732,13 +1732,15 @@ window.setMediaMode = function (mode) {
   const videoBtn = document.getElementById('mediaModeVideoBtn');
   const actionText = document.getElementById('captureActionBtnText');
 
+  const onCls = 'rf-seg-on py-1.5 px-3 rounded-lg font-extrabold text-[12px] flex items-center gap-1.5 transition-all';
+  const offCls = 'rf-seg-off py-1.5 px-3 rounded-lg font-bold text-[12px] flex items-center gap-1.5 transition-all';
   if (mode === 'photo') {
-    if (photoBtn) photoBtn.className = 'flex-1 py-1.5 px-2 rounded-xl text-center font-extrabold text-[11px] transition-all bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5';
-    if (videoBtn) videoBtn.className = 'flex-1 py-1.5 px-2 rounded-xl text-center font-bold text-[11px] text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5';
+    if (photoBtn) photoBtn.className = onCls;
+    if (videoBtn) videoBtn.className = offCls;
     if (!window.mediaCaptured && actionText) actionText.textContent = 'Сделать снимок';
   } else {
-    if (videoBtn) videoBtn.className = 'flex-1 py-1.5 px-2 rounded-xl text-center font-extrabold text-[11px] transition-all bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5';
-    if (photoBtn) photoBtn.className = 'flex-1 py-1.5 px-2 rounded-xl text-center font-bold text-[11px] text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5';
+    if (videoBtn) videoBtn.className = onCls;
+    if (photoBtn) photoBtn.className = offCls;
     if (!window.mediaCaptured && actionText) actionText.textContent = 'Записать видео 5 сек';
   }
 };

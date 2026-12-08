@@ -49,7 +49,7 @@ window.updateShotAngleGuidanceUI = function () {
   if (photos.length === 0) {
     badge.textContent = '1';
     badge.className = 'w-5 h-5 rounded-full bg-[#009FE3] text-white flex items-center justify-center text-[10px] font-black shrink-0';
-    title.textContent = 'Фото 1 из 2: витрина или полка целиком';
+    title.textContent = 'Совет: 2 фото лучше — общий вид и крупно';
     if (bonus) {
       bonus.textContent = 'Общий план';
       bonus.className = 'text-[9px] font-black text-[#009FE3] bg-white px-2 py-0.5 rounded-lg border border-sky-200 shrink-0';
@@ -57,7 +57,7 @@ window.updateShotAngleGuidanceUI = function () {
   } else if (photos.length === 1) {
     badge.textContent = '2';
     badge.className = 'w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px] font-black shrink-0 animate-bounce';
-    title.textContent = 'Фото 2 из 2: крупно ценник или срок годности';
+    title.textContent = 'Добавьте ещё одно: крупно ценник или дату';
     if (bonus) {
       bonus.textContent = 'Крупный план';
       bonus.className = 'text-[9px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg border border-amber-200 shrink-0';
@@ -65,7 +65,7 @@ window.updateShotAngleGuidanceUI = function () {
   } else {
     badge.innerHTML = '<i class="fa-solid fa-check text-[10px]"></i>';
     badge.className = 'w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-black shrink-0';
-    title.textContent = '✓ Оба фото есть, можно дальше';
+    title.textContent = '✓ Фото достаточно, можно дальше';
     if (bonus) {
       bonus.textContent = 'Готово';
       bonus.className = 'text-[9px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-lg border border-emerald-200 shrink-0';

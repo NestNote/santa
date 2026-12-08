@@ -1315,103 +1315,82 @@
           <!-- ============ STEP 1: PHOTO ============ -->
           <div id="reportStep1" class="space-y-2.5">
 
-          <!-- Photo Guideline Pill -->
-          <div class="bg-white p-2.5 px-3 rounded-2xl shadow-xs border border-slate-100">
-            <div id="modalPhotoGuideline" class="text-[11px] text-slate-600 leading-snug"></div>
+          <!-- What to photograph: one card, task first, paired-shot tip below -->
+          <div class="bg-white p-3 rounded-2xl shadow-xs border border-slate-100 space-y-2">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Что снять</div>
+            <div id="modalPhotoGuideline" class="text-[14px] font-semibold text-slate-800 leading-snug"></div>
             <span id="claimTypePill" class="hidden"></span>
             <span id="claimCategoryLabel" class="hidden"></span>
             <span id="claimStoreLabel" class="hidden"></span>
             <span id="claimIssueFullLabel" class="hidden"></span>
-          </div>
-
-          <!-- 2-ANGLE SMART PHOTO GUIDANCE BAR (AIRY & LIGHT) -->
-          <div id="shotAngleGuidanceBar" class="p-2 px-3 rounded-2xl bg-sky-50 border border-sky-100 text-slate-800 flex items-center justify-between text-[11px] shadow-xs">
-            <div class="flex items-center gap-2 min-w-0">
-              <span id="shotAngleStepBadge" class="w-5 h-5 rounded-full bg-[#009FE3] text-white flex items-center justify-center text-[10px] font-black shrink-0">1</span>
-              <span id="shotAngleStepTitle" class="font-bold text-slate-700 truncate">Фото 1 из 2: витрина или полка целиком</span>
+            <!-- Paired-shot progress (общий план + крупно) -->
+            <div id="shotAngleGuidanceBar" class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[12px]">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="shotAngleStepBadge" class="w-5 h-5 rounded-full bg-[#009FE3] text-white flex items-center justify-center text-[10px] font-black shrink-0">1</span>
+                <span id="shotAngleStepTitle" class="font-semibold text-slate-600 truncate">Совет: 2 фото лучше — общий вид и крупно</span>
+              </div>
+              <span id="shotAngleBonusBadge" class="hidden">Общий план</span>
             </div>
-            <span id="shotAngleBonusBadge" class="text-[9px] font-black text-[#009FE3] bg-white px-2 py-0.5 rounded-lg border border-sky-200 shrink-0">Общий план</span>
           </div>
 
-          <!-- REAL LIVE WEBRTC CAMERA VIEWPORT + CAPTURED PREVIEW -->
-          <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 h-48 flex flex-col justify-between p-2.5 text-white">
-            <!-- White Flash on Photo Capture -->
+          <!-- PHOTO AREA: live camera, captured preview, or a plain "add photo" state -->
+          <div id="reportCameraBox" class="relative rounded-2xl overflow-hidden bg-slate-950 h-60 flex flex-col justify-between p-2.5 text-white">
             <div id="cameraShutterFlash" class="pointer-events-none absolute inset-0 bg-white opacity-0 z-30 transition-opacity duration-150"></div>
 
-            <!-- Real Live Video Stream -->
             <video id="reportLiveVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover z-0"></video>
-            <!-- Captured Photo Preview -->
             <img id="reportCapturedImg" alt="Снимок" class="hidden absolute inset-0 w-full h-full object-cover z-10" />
-            <!-- Captured 5s Video Preview -->
             <video id="reportCapturedVideo" controls playsinline class="hidden absolute inset-0 w-full h-full object-cover z-10"></video>
 
-            <div class="absolute inset-0 camera-grid opacity-25 pointer-events-none z-10"></div>
-
-            <!-- Interactive AR Viewfinder Reticle with Live Status -->
-            <div id="cameraReticleBox" class="pointer-events-none absolute inset-6 z-10 border border-white/15 rounded-2xl flex flex-col justify-between p-2 transition-all duration-300">
-              <div class="flex justify-between items-start">
-                <span id="reticleCornerTL" class="w-4 h-4 border-t-2 border-l-2 border-emerald-400 rounded-tl-md transition-colors duration-300"></span>
-                <span id="reticleCornerTR" class="w-4 h-4 border-t-2 border-r-2 border-emerald-400 rounded-tr-md transition-colors duration-300"></span>
+            <!-- Technical overlays: still updated by the camera code, hidden from view to keep the screen calm -->
+            <div class="hidden" aria-hidden="true">
+              <div class="camera-grid"></div>
+              <div id="cameraReticleBox">
+                <span id="reticleCornerTL"></span><span id="reticleCornerTR"></span>
+                <span id="cameraReticleCenterText">Витрина в фокусе</span>
+                <span id="reticleCornerBL"></span><span id="reticleCornerBR"></span>
               </div>
-              <div class="text-center">
-                <span id="cameraReticleCenterText" class="px-2.5 py-0.5 rounded-full bg-black/75 backdrop-blur-xs text-[9px] font-mono font-bold text-emerald-300 border border-emerald-500/30 shadow-sm transition-colors duration-300">
-                  <i class="fa-solid fa-crosshairs mr-1"></i>Витрина в фокусе
-                </span>
+              <span id="modalWatermarkGps">GPS: РБ</span>
+              <div id="cameraLiveTelemetryHud">
+                <span id="hudLightingChip"><span id="hudLightingText">Свет: --</span></span>
+                <span id="hudFocusChip"><span id="hudFocusText">Фокус: --</span></span>
               </div>
-              <div class="flex justify-between items-end">
-                <span id="reticleCornerBL" class="w-4 h-4 border-b-2 border-l-2 border-emerald-400 rounded-bl-md transition-colors duration-300"></span>
-                <span id="reticleCornerBR" class="w-4 h-4 border-b-2 border-r-2 border-emerald-400 rounded-br-md transition-colors duration-300"></span>
-              </div>
+              <span id="modalWatermarkTime"></span>
+              <span id="cameraLiveStatusBadge">LIVE КАМЕРА</span>
             </div>
 
-            <!-- Top Watermark Overlay + Live Telemetry HUD -->
-            <div class="relative z-20 flex items-center justify-between text-[10px] font-mono bg-black/65 px-2 py-1 rounded-lg border border-white/10">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span id="modalWatermarkGps" class="truncate max-w-[95px]">GPS: РБ</span>
-                <!-- Live Telemetry Badges -->
-                <div id="cameraLiveTelemetryHud" class="flex items-center gap-1 text-[8px]">
-                  <span id="hudLightingChip" class="px-1.5 py-0.2 rounded bg-black/60 border border-emerald-500/30 text-emerald-300 flex items-center gap-0.5">
-                    <i class="fa-solid fa-lightbulb text-amber-300"></i>
-                    <span id="hudLightingText">Свет: --</span>
-                  </span>
-                  <span id="hudFocusChip" class="px-1.5 py-0.2 rounded bg-black/60 border border-white/10 text-slate-300 flex items-center gap-0.5">
-                    <i class="fa-solid fa-bullseye text-sky-400"></i>
-                    <span id="hudFocusText">Фокус: --</span>
-                  </span>
-                </div>
+            <!-- Top: switch front/back camera -->
+            <div id="reportCameraTopBar" class="relative z-20 flex justify-end">
+              <button onclick="flipReportCamera()" class="w-9 h-9 rounded-full bg-black/45 hover:bg-black/60 text-white flex items-center justify-center" title="Переключить камеру" aria-label="Переключить камеру">
+                <i class="fa-solid fa-camera-rotate"></i>
+              </button>
+            </div>
+
+            <!-- Center: "added" badge, or the no-camera state -->
+            <div class="relative z-20 my-auto text-center pointer-events-none">
+              <div id="cameraCapturedBadge" class="hidden inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500 text-white font-extrabold text-[12px] shadow">
+                <i class="fa-solid fa-circle-check"></i>
+                <span id="cameraCapturedText">Кадр добавлен!</span>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0 ml-1">
-                <span id="modalWatermarkTime"></span>
-                <button onclick="flipReportCamera()" class="px-1.5 py-0.5 rounded bg-white/20 hover:bg-white/30 text-white" title="Переключить камеру (Задняя / Фронтальная)">
-                  <i class="fa-solid fa-camera-rotate"></i>
+            </div>
+            <div id="cameraFallbackPrompt" class="hidden absolute inset-0 z-20 bg-white flex flex-col items-center justify-center gap-3 p-4 text-center">
+              <div class="w-14 h-14 rounded-full bg-sky-50 text-[#009FE3] flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-camera"></i>
+              </div>
+              <div class="text-[14px] font-bold text-slate-800">Добавьте фото проблемы</div>
+              <div class="w-full grid grid-cols-2 gap-2">
+                <button type="button" onclick="triggerNativePhoneCamera()" class="py-3 rounded-xl bg-[#009FE3] text-white font-extrabold text-[13px] shadow-sm flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-camera"></i>Сфотографировать
+                </button>
+                <button type="button" onclick="triggerMultiMediaPicker()" class="py-3 rounded-xl bg-slate-100 text-slate-800 font-extrabold text-[13px] flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-images"></i>Из галереи
                 </button>
               </div>
             </div>
 
-            <!-- Center Status / Native Fallback Prompt -->
-            <div class="relative z-20 my-auto text-center px-3 pointer-events-none">
-              <div id="cameraCapturedBadge" class="hidden mb-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500 text-white font-extrabold text-[11px] shadow">
-                <i class="fa-solid fa-circle-check"></i>
-                <span id="cameraCapturedText">Кадр добавлен!</span>
-              </div>
-              <div id="cameraFallbackPrompt" class="hidden pointer-events-auto bg-black/75 p-2.5 rounded-xl border border-white/15">
-                <div class="text-[11px] font-bold text-white mb-1.5">Сделайте снимок или прикрепите несколько фото/видео:</div>
-                <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                  <button onclick="triggerNativePhoneCamera()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs shadow">
-                    <i class="fa-solid fa-camera mr-1"></i>Камера телефона
-                  </button>
-                  <button onclick="triggerMultiMediaPicker()" class="px-3 py-1.5 rounded-xl bg-white text-slate-900 font-black text-xs shadow">
-                    <i class="fa-solid fa-images mr-1"></i>Несколько фото/видео
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Bottom Capture Trigger Button -->
-            <div class="relative z-20 flex items-center justify-between gap-2">
-              <span id="cameraLiveStatusBadge" class="text-[9px] font-mono text-emerald-300 bg-black/65 px-2 py-1 rounded">LIVE КАМЕРА</span>
-              <button onclick="triggerInAppCapture()" id="captureActionBtn" class="px-3.5 py-1.5 rounded-xl bg-white text-slate-950 font-black text-[11px] shadow-lg flex items-center gap-1.5 hover:bg-slate-100 active:scale-95 transition">
-                <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"></span>
+            <!-- Bottom: one big shutter button -->
+            <div id="reportCameraBottomBar" class="relative z-20 flex justify-center">
+              <button onclick="triggerInAppCapture()" id="captureActionBtn" class="rf-shutter px-5 py-3 rounded-full font-black text-[13px] shadow-lg flex items-center gap-2 active:scale-95 transition">
+                <span class="w-3.5 h-3.5 rounded-full bg-red-600"></span>
                 <span id="captureActionBtnText">Сделать снимок</span>
               </button>
             </div>
@@ -1440,25 +1419,22 @@
             <div id="aiPhotoAuditStrip" class="space-y-1.5 pt-1.5 border-t border-slate-100"></div>
           </div>
 
-          <!-- Other ways to add media (moved below the camera) -->
-          <div>
-            <div class="text-[11px] font-bold text-slate-500 mb-1 px-0.5">Не получается снять? Другие способы:</div>
-            <div class="bg-slate-200/80 p-1 rounded-2xl flex items-center gap-1 text-[11px] font-bold text-slate-600 shadow-inner">
-              <button type="button" onclick="setMediaMode('photo')" id="mediaModePhotoBtn" class="flex-1 py-1.5 px-2 rounded-xl text-center font-extrabold text-[11px] transition-all bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-camera"></i>
-                <span>Фото</span>
+          <!-- Secondary options: photo/video switch, gallery, phone camera -->
+          <div id="reportMediaOptionsRow" class="flex items-center justify-between gap-2">
+            <div class="rf-seg p-1 rounded-xl flex items-center gap-1">
+              <button type="button" onclick="setMediaMode('photo')" id="mediaModePhotoBtn" class="rf-seg-on py-1.5 px-3 rounded-lg font-extrabold text-[12px] flex items-center gap-1.5">
+                <i class="fa-solid fa-camera"></i><span>Фото</span>
               </button>
-              <button type="button" onclick="triggerNativePhoneCamera()" id="mediaModePhoneCamBtn" class="flex-1 py-1.5 px-2 rounded-xl text-center font-bold text-[11px] text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5" title="Камера телефона">
+              <button type="button" onclick="setMediaMode('video')" id="mediaModeVideoBtn" class="rf-seg-off py-1.5 px-3 rounded-lg font-bold text-[12px] flex items-center gap-1.5">
+                <i class="fa-solid fa-video"></i><span>Видео 5 с</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="triggerMultiMediaPicker()" id="mediaModeGalleryBtn" class="py-1.5 px-2.5 rounded-lg font-bold text-[12px] text-[#009FE3] hover:bg-sky-50 flex items-center gap-1.5" title="Галерея и файлы">
+                <i class="fa-solid fa-images"></i><span>Галерея</span>
+              </button>
+              <button type="button" onclick="triggerNativePhoneCamera()" id="mediaModePhoneCamBtn" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center" title="Системная камера телефона" aria-label="Системная камера телефона">
                 <i class="fa-solid fa-mobile-screen"></i>
-                <span>Камера</span>
-              </button>
-              <button type="button" onclick="triggerMultiMediaPicker()" id="mediaModeGalleryBtn" class="flex-1 py-1.5 px-2 rounded-xl text-center font-bold text-[11px] text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5" title="Галерея и файлы">
-                <i class="fa-solid fa-images"></i>
-                <span>Галерея</span>
-              </button>
-              <button type="button" onclick="setMediaMode('video')" id="mediaModeVideoBtn" class="flex-1 py-1.5 px-2 rounded-xl text-center font-bold text-[11px] text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-video"></i>
-                <span>Видео 5с</span>
               </button>
             </div>
           </div>
@@ -1479,7 +1455,7 @@
             </button>
           </div>
 
-          <button type="button" onclick="goReportStep(2)" id="reportStepNextBtn" class="w-full py-3.5 px-4 rounded-2xl bg-slate-900 text-white font-extrabold text-[13px] shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.99]">
+          <button type="button" onclick="goReportStep(2)" id="reportStepNextBtn" style="background-color: #009FE3;" class="w-full py-3.5 px-4 rounded-2xl text-white font-extrabold text-[13px] shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.99]">
             <span id="reportStepNextBtnText">Далее: описание</span>
             <i class="fa-solid fa-arrow-right text-xs"></i>
           </button>
